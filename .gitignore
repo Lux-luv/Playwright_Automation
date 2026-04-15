@@ -1,0 +1,18 @@
+
+# Environment variables (contains credentials — never commit)
+.env
+.env.*
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Bug evidence screenshots (auto-captured by [BUG] tests — artifacts, not source)
+/bug-evidence/
+
+# Loose debug screenshots
+*.png

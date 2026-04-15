@@ -1,0 +1,383 @@
+# RDC Admin Automation — Documentation
+
+## Table of Contents
+1. [Project Overview](#1-project-overview)
+2. [Project Structure](#2-project-structure)
+3. [Setup & Installation](#3-setup--installation)
+4. [Environment Variables](#4-environment-variables)
+5. [Configuration — `playwright.config.ts`](#5-configuration--playwrightconfigts)
+6. [Source Files](#6-source-files)
+   - [config/routes.ts](#61-configroutests)
+   - [utils/utils.ts](#62-utilsutilsts)
+   - [models/types/user.ts](#63-modelstypesuserts)
+   - [test-data/login.data.ts](#64-test-datalogindata.ts)
+   - [pages/loginPage.ts](#65-pagesloginpagets)
+   - [pages/otpPage.ts](#66-pagesotppagets)
+   - [tests/global-setup.ts](#67-testsglobal-setupts)
+   - [tests/login.spec.ts](#68-testsloginspects)
+7. [Running Tests](#7-running-tests)
+8. [Auth Session Flow](#8-auth-session-flow)
+9. [Bug Tracking Pattern](#9-bug-tracking-pattern)
+10. [Changelog](#10-changelog)
+
+---
+
+## 1. Project Overview
+
+This project is an end-to-end test automation suite for the **RDC Admin** web application. It is built with:
+
+- **Playwright** — browser automation framework
+- **TypeScript** — strongly typed language
+- **Page Object Model (POM)** — separates page interactions from test logic
+
+The suite covers authentication flows including org code selection, email/password login, and OTP verification. Tests run against **stag** and **uat** environments independently.
+
+---
+
+## 2. Project Structure
+
+```
+my-ts-project/
+├── playwright/
+│   └── .auth/
+│       ├── user-stag.json          # Saved stag auth session (auto-generated, gitignored)
+│       └── user-uat.json           # Saved UAT auth session (auto-generated, gitignored)
+├── src/
+│   ├── config/
+│   │   └── routes.ts               # App route constants
+│   ├── models/
+│   │   └── types/
+│   │       └── user.ts             # TypeScript interfaces
+│   ├── pages/
+│   │   ├── loginPage.ts            # Page Object: Login page
+│   │   └── otpPage.ts              # Page Object: OTP page
+│   ├── tests/
+│   │   ├── global-setup.ts         # One-time login before test suite
+│   │   └── login.spec.ts           # Login test cases
+│   └── utils/
+│       └── utils.ts                # Environment variable helpers
+├── test-data/
+│   └── login.data.ts               # Test input data for login tests
+├── .env.stag                        # Stag credentials (gitignored)
+├── .env.uat                         # UAT credentials (gitignored)
+├── package.json
+├── playwright.config.ts             # Playwright configuration
+└── README.md                        # This file
+```
+
+---
+
+## 3. Setup & Installation
+
+**Prerequisites:** Node.js >= 18, npm
+
+```bash
+# Install dependencies
+npm install
+
+# Install Playwright browsers
+npx playwright install
+```
+
+Create `.env.stag` and `.env.uat` at the project root and fill in credentials (see [Section 4](#4-environment-variables)). **Never commit these files.**
+
+---
+
+## 4. Environment Variables
+
+Each environment has its own file: `.env.stag` and `.env.uat`.
+
+| Variable   | Description                        | Example                            |
+|------------|------------------------------------|------------------------------------|
+| `BASE_URL`  | Base URL of the application        | `https://drc-admin.stag.tribox.me` |
+| `ORG_CODE`  | Organisation code for login        | `MYORG001`                         |
+| `EMAIL`     | Login email                        | `user@yopmail.com`                 |
+| `PASSWORD`  | Login password                     | `MyPassword123@`                   |
+| `OTP_CODE`  | 6-digit OTP code for 2FA           | `111111`                           |
+
+The active env file is selected at runtime via `ENV=stag` or `ENV=uat`. Defaults to `stag` if `ENV` is not set.
+
+---
+
+## 5. Configuration — `playwright.config.ts`
+
+| Option           | Value                               | Notes                                              |
+|------------------|-------------------------------------|----------------------------------------------------|
+| `testDir`        | `./src/tests`                       | All test files live here                           |
+| `globalSetup`    | `./src/tests/global-setup`          | Runs once before the entire suite                  |
+| `fullyParallel`  | `true`                              | Tests run in parallel by default                   |
+| `retries`        | `2` on CI, `0` locally              |                                                    |
+| `reporter`       | `html`                              | View with `npm run report`                         |
+| `headless`       | `false`                             | Browser is visible during test runs                |
+| `storageState`   | `playwright/.auth/user-{env}.json`  | All tests reuse the session saved by global-setup  |
+| `screenshot`     | `on`                                | Screenshots captured for every test                |
+| `video`          | `on`                                | Video recorded for every test                      |
+| `trace`          | `on-first-retry`                    | Trace captured on first retry                      |
+| **Projects**     | `chromium`, `firefox`               | Tests run on both browsers                         |
+
+**Report folder naming:** `playwright-report/{name}-{env}-{timestamp}/` — each run produces its own folder, preventing overwrite.
+
+---
+
+## 6. Source Files
+
+### 6.1 `config/routes.ts`
+
+Centralises all app route paths so they are not scattered across page objects.
+
+```ts
+export const ROUTES = {
+  login:        '/login-operator',
+  queryCitizen: '/query-citizen',
+} as const;
+```
+
+---
+
+### 6.2 `utils/utils.ts`
+
+Exports environment variables as named constants.
+
+```ts
+export const BASE_URL  = process.env.BASE_URL  || '';
+export const ORG_CODE  = process.env.ORG_CODE  || '';
+export const EMAIL     = process.env.EMAIL     || '';
+export const PASSWORD  = process.env.PASSWORD  || '';
+export const OTP_CODE  = process.env.OTP_CODE  || '';
+```
+
+---
+
+### 6.3 `models/types/user.ts`
+
+Defines TypeScript interfaces for user credentials.
+
+```ts
+export interface UserCredentials {
+    orgCode:  string;
+    email:    string;
+    password: string;
+    otpCode?: string;   // optional — not needed for negative test cases
+}
+```
+
+---
+
+### 6.4 `test-data/login.data.ts`
+
+Centralises all test input data for login tests. Credentials are pulled from env vars at runtime so the same data file works across environments.
+
+| Export           | Description                                        |
+|------------------|----------------------------------------------------|
+| `validAdmin`     | Valid credentials for happy path tests             |
+| `invalidAdmin`   | Valid org code + unregistered email                |
+| `loginTestData`  | All negative test input values, grouped by field   |
+
+**`loginTestData` fields:**
+
+| Field                | Org Code | Email                    | Password       | Notes                     |
+|----------------------|----------|--------------------------|----------------|---------------------------|
+| `wrongOrgCode`       | invalid  | —                        | —              | Invalid org code          |
+| `emptyEmail`         | valid    | `""`                     | valid          | Empty email field         |
+| `invalidEmailFormat` | valid    | `"notanemail"`           | valid          | Invalid email format      |
+| `unregisteredEmail`  | valid    | `"notfound@example.com"` | valid          | Non-existent account      |
+| `emptyPassword`      | valid    | valid                    | `""`           | Empty password field      |
+| `wrongPassword`      | valid    | valid                    | `"WrongPass1@"`| Incorrect password        |
+| `bothEmpty`          | valid    | `""`                     | `""`           | Both fields empty         |
+
+---
+
+### 6.5 `pages/loginPage.ts`
+
+Page Object for the Login page.
+
+#### Locators
+
+| Property             | Description                                      |
+|----------------------|--------------------------------------------------|
+| `orgCodeInputSel`    | Organisation code text input                     |
+| `stationSelectSel`   | Station combobox (appears after org code entry)  |
+| `stationOptionSel`   | First option in the station dropdown             |
+| `emailInputSel`      | Email input field                                |
+| `passwordInputSel`   | Password input field                             |
+| `loginBtnSel`        | Log In button                                    |
+| `errorMessageSel`    | Inline field validation errors                   |
+| `dialogSel`          | Server-side error popup                          |
+| `dialogMessageSel`   | Error message text inside the dialog             |
+| `dialogOkBtnSel`     | Confirm button inside the error dialog           |
+| `notificationSel`    | Ant Design notification/toast for server errors  |
+
+> **Error types:**
+> - **Inline errors** (`errorMessageSel`) — client-side validation (empty fields, bad format)
+> - **Dialog errors** (`dialogSel`) — server responses (wrong password, unregistered email)
+
+#### Methods
+
+| Method | Description |
+|--------|-------------|
+| `goLoginPage()` | Navigates to `BASE_URL + ROUTES.login` |
+| `submitCredentials(orgCode, email, password)` | Fills org code, selects station, fills email + password, clicks Log In |
+| `getErrorMessage()` | Returns text of first inline validation error, or `null` |
+
+---
+
+### 6.6 `pages/otpPage.ts`
+
+Page Object for the OTP verification page.
+
+#### Locators
+
+| Property          | Description                                          |
+|-------------------|------------------------------------------------------|
+| `otpInputSel`     | Individual OTP digit inputs (`input[placeholder="-"]`) |
+| `continueBtnSel`  | Continue / Submit button                             |
+| `dialogSel`       | Error popup (e.g. wrong OTP)                         |
+| `dialogMessageSel`| Error message text inside the dialog                 |
+| `dialogOkBtnSel`  | Confirm button inside the dialog                     |
+| `resendOtpSel`    | Re-send OTP link — visible when timer reaches 00:00  |
+
+#### Methods
+
+| Method | Description |
+|--------|-------------|
+| `waitForOtpPage()` | Waits for OTP inputs to be visible |
+| `inputOTP(otpCode)` | Fills each digit input individually; throws if length mismatch |
+| `submitOTP()` | Clicks the Continue button |
+
+---
+
+### 6.7 `tests/global-setup.ts`
+
+Runs **once before the entire test suite**. Logs in and saves the authenticated session to `playwright/.auth/user-{env}.json`. All subsequent tests load this session via `storageState`, skipping the login step entirely.
+
+If the auth file already exists the setup is skipped (session reuse). Delete the file to force a fresh login.
+
+#### Anti-detection measures
+
+```ts
+Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+delete window.cdc_adoQpoasnfa76pfcZLmcfl_Array;
+delete window.cdc_adoQpoasnfa76pfcZLmcfl_Promise;
+delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;
+```
+
+---
+
+### 6.8 `tests/login.spec.ts`
+
+All test cases for the login flow, grouped by category.
+
+Uses `test.use({ storageState: { cookies: [], origins: [] } })` to clear the saved session so every login test goes through the real login form.
+
+#### Test cases (11 total)
+
+| Group | Test Case | Expected Result |
+|-------|-----------|-----------------|
+| **Happy Path** | Valid org code, email, password + OTP | "Log Out" sidebar link visible |
+| **Happy Path** | Post-login page is accessible | URL does not contain `/403` |
+| **Org Code Validation** | Invalid org code | Inline error visible |
+| **Email Validation** | Empty email | Inline error visible |
+| **Email Validation** | Invalid email format | Inline error visible |
+| **Email Validation** | Unregistered email | Error dialog visible |
+| **Password Validation** | Empty password | Inline error visible |
+| **Password Validation** | Wrong password | Inline error visible |
+| **Password Validation** | Both email and password empty | Inline error visible |
+| **OTP Validation** | Wrong OTP | Error dialog visible |
+| **OTP Validation** | OTP submitted after 60s timeout | Resend link visible; clicking it resets OTP page |
+
+---
+
+## 7. Running Tests
+
+```bash
+# Run all login tests on stag
+npm run test:login:stag
+
+# Run all login tests on UAT
+npm run test:login:uat
+
+# Run full suite on stag
+npm run test:stag
+
+# Run full suite on UAT
+npm run test:uat
+
+# Open the latest HTML report
+npm run report
+```
+
+> **Report port conflict:** If `npm run report` fails with `EADDRINUSE`, kill the existing server first:
+> ```bash
+> lsof -ti :9323 | xargs kill -9; npm run report
+> ```
+
+> **Refresh auth session:** Delete `playwright/.auth/user-{env}.json` to force a new login on the next run.
+
+**Tag filtering:** Tests tagged `@stag` run only on stag; `@uat` only on UAT. The npm scripts handle this automatically via `--grep-invert`.
+
+---
+
+## 8. Auth Session Flow
+
+```
+[global-setup.ts]
+      │
+      ▼
+  Check if user-{env}.json exists
+  ├─ Yes → skip (session reuse)
+  └─ No  → launch Chrome
+           → login with ORG_CODE / EMAIL / PASSWORD / OTP_CODE
+           → save storageState → playwright/.auth/user-{env}.json
+      │
+      ▼
+[All test files]
+  Load session from user-{env}.json
+  (no login needed per test)
+
+[login.spec.ts — exception]
+  Clears session via test.use({ storageState: ... })
+  Every test hits the real login form
+```
+
+---
+
+## 9. Bug Tracking Pattern
+
+Known bugs are tracked directly in the test file using `test.fail()` and a `[BUG]` prefix so they do not block CI while still being monitored.
+
+```ts
+test('[BUG] Should do X — currently broken', async () => {
+    test.fail(); // remove when fixed
+    // ... test steps ...
+    await expect(page).toSomeAssertion();
+});
+```
+
+| State | Playwright result | Meaning |
+|-------|-------------------|---------|
+| Bug still present (assertion fails) | **Passed** | Expected failure — bug confirmed |
+| Bug fixed (assertion passes) | **Failed** | `test.fail()` must be removed |
+
+When a bug is fixed: remove `test.fail()` and the `[BUG]` prefix — the test becomes a permanent **regression guard**.
+
+---
+
+## 10. Changelog
+
+| Date       | File(s) Changed                              | Description                                                                         |
+|------------|----------------------------------------------|-------------------------------------------------------------------------------------|
+| 2026-04-15 | `login.spec.ts`                              | Added OTP timeout + resend test case                                                |
+| 2026-04-15 | `login.spec.ts`                              | Promoted `[BUG] 403` test to regression guard after bug was fixed on stag           |
+| 2026-04-15 | `otpPage.ts`                                 | Added `resendOtpSel` locator for Re-send OTP link                                   |
+| 2026-04-15 | `.gitignore`                                 | Added `bug-evidence/`, `*.png`, `.env.*` rules                                      |
+| 2026-04-15 | `login.spec.ts`                              | Added `[BUG]` test for post-login 403 redirect with `test.fail()` + evidence capture|
+| 2026-04-15 | `src/config/routes.ts`                       | Added routes config file                                                            |
+| 2026-04-15 | `src/pages/otpPage.ts`                       | Extracted OTP interactions into dedicated page object                               |
+| 2026-04-15 | `test-data/login.data.ts`                    | Replaced `test-data.ts` with per-feature data file; added `orgCode` field          |
+| 2026-04-15 | `playwright.config.ts`                       | Per-env auth file, per-env/name/timestamp report folder, `screenshot`+`video` on   |
+| 2026-04-15 | `package.json`                               | Added `test:stag`, `test:uat`, `test:login:stag`, `test:login:uat`, `report` scripts|
+| 2026-04-15 | `.env.stag`, `.env.uat`                      | Switched from single `.env` to per-environment files                                |
+| 2026-04-14 | `loginPage.ts`                               | Added `orgCodeInputSel`, `stationSelectSel`, `stationOptionSel`, `submitCredentials`|
+| 2026-04-14 | `loginPage.ts`                               | Added `dialogSel`, `dialogMessageSel`, `dialogOkBtnSel`, `notificationSel`          |
+| 2026-04-14 | `global-setup.ts`                            | Added `addInitScript` to hide webdriver automation signals                          |
+| 2026-04-14 | `login.spec.ts`                              | Expanded to 8 test cases across 4 groups                                            |
