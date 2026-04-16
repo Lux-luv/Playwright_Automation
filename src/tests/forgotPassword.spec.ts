@@ -45,6 +45,8 @@ test.describe('Forgot Password @stag', () => {
             );
             await forgotPasswordPage.confirmResetBtnSel.waitFor({ state: 'visible' });
             await forgotPasswordPage.confirmResetBtnSel.click();
+            // Wait for confirm dialog to fully close before asserting error dialog
+            await forgotPasswordPage.confirmResetBtnSel.waitFor({ state: 'hidden' });
             await expect(forgotPasswordPage.dialogSel).toBeVisible({ timeout: 10000 });
         });
 
@@ -69,6 +71,8 @@ test.describe('Forgot Password @stag', () => {
             );
             await forgotPasswordPage.confirmResetBtnSel.waitFor({ state: 'visible' });
             await forgotPasswordPage.confirmResetBtnSel.click();
+            // Wait for confirm dialog to fully close before asserting error dialog
+            await forgotPasswordPage.confirmResetBtnSel.waitFor({ state: 'hidden' });
             await expect(forgotPasswordPage.dialogSel).toBeVisible({ timeout: 10000 });
         });
 
@@ -111,6 +115,8 @@ test.describe('Forgot Password @stag', () => {
             );
             await forgotPasswordPage.confirmResetBtnSel.waitFor({ state: 'visible' });
             await forgotPasswordPage.confirmResetBtnSel.click();
+            // Wait for confirm dialog to fully close before asserting error dialog
+            await forgotPasswordPage.confirmResetBtnSel.waitFor({ state: 'hidden' });
             await expect(forgotPasswordPage.dialogSel).toBeVisible({ timeout: 10000 });
         });
     });

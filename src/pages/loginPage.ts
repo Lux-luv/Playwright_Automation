@@ -46,7 +46,8 @@ export class LoginPage {
         // Step 2: click station combobox to open the dropdown
         await this.stationSelectSel.click();
         await this.stationOptionSel.waitFor({ state: 'visible' });
-        await this.stationOptionSel.click();
+        // force: true — dropdown item is visible but may still be animating; skip stability check
+        await this.stationOptionSel.click({ force: true });
         // Step 3: fill credentials and submit
         await this.emailInputSel.fill(email);
         await this.passwordInputSel.fill(password);

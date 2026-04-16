@@ -45,11 +45,10 @@ export default defineConfig({
         channel: 'chrome',
       },
     },
-    {
-      name: 'firefox',
-      use: {
-        ...devices['Desktop Firefox']
-      },
-    },
+    // Firefox disabled — Cloudflare Turnstile blocks page load on Firefox
+    // {
+    //   name: 'firefox',
+    //   use: { ...devices['Desktop Firefox'] },
+    // },
   ],
 });

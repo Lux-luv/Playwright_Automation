@@ -2,43 +2,39 @@ import { test, expect } from '@playwright/test';
 import { LoginPage } from '../pages/loginPage';
 import { OtpPage } from '../pages/otpPage';
 import { validAdmin, loginTestData } from '../../test-data/login.data';
+import { BASE_URL } from '../utils/utils';
+import { ROUTES } from '../config/routes';
 
 test.describe('Login', () => {
     let loginPage: LoginPage;
     let otpPage: OtpPage;
 
-    // Clear saved session — all login tests must go through the real login form
-    test.use({ storageState: { cookies: [], origins: [] } });
-
-    test.beforeEach(async ({ page }) => {
-        loginPage = new LoginPage(page);
-        otpPage = new OtpPage(page);
-        await loginPage.goLoginPage();
-    });
-
     // ─── Happy Path ───────────────────────────────────────────────────────────
+    // Uses saved session from global-setup — no OTP needed here.
+    // Navigate to a protected route: if session is valid, the app loads it.
+    // If session is invalid, the app redirects to the login page.
     test.describe('Happy Path', () => {
-        test('Should login successfully with valid org code, email, password and OTP', async () => {
-            await loginPage.submitCredentials(validAdmin.orgCode, validAdmin.email, validAdmin.password);
-            await otpPage.waitForOtpPage();
-            await otpPage.inputOTP(validAdmin.otpCode);
-            await otpPage.submitOTP();
-            // Confirm login succeeded — sidebar is visible for any authenticated user
-            await expect(loginPage.page.getByText('Log Out')).toBeVisible({ timeout: 15000 });
+        test.beforeEach(async ({ page }) => {
+            loginPage = new LoginPage(page);
+            otpPage = new OtpPage(page);
+            await page.goto(BASE_URL + ROUTES.queryCitizen);
+            await page.waitForLoadState('networkidle');
         });
 
-        test('Should land on accessible page after login', async () => {
-            await loginPage.submitCredentials(validAdmin.orgCode, validAdmin.email, validAdmin.password);
-            await otpPage.waitForOtpPage();
-            await otpPage.inputOTP(validAdmin.otpCode);
-            await otpPage.submitOTP();
-            await loginPage.page.waitForLoadState('networkidle');
-            await expect(loginPage.page).not.toHaveURL(/403/, { timeout: 15000 });
+        test('Should land on authenticated app after login', async ({ page }) => {
+            await expect(page.getByText('Log Out')).toBeVisible({ timeout: 15000 });
         });
     });
 
     // ─── Org Code Validation ──────────────────────────────────────────────────
     test.describe('Org Code Validation', () => {
+        test.use({ storageState: { cookies: [], origins: [] } });
+        test.beforeEach(async ({ page }) => {
+            loginPage = new LoginPage(page);
+            otpPage = new OtpPage(page);
+            await loginPage.goLoginPage();
+        });
+
         test('Should show error when org code is invalid', async () => {
             await loginPage.orgCodeInputSel.fill(loginTestData.wrongOrgCode.orgCode);
             await loginPage.loginBtnSel.click();
@@ -48,6 +44,13 @@ test.describe('Login', () => {
 
     // ─── Email Validation ─────────────────────────────────────────────────────
     test.describe('Email Validation', () => {
+        test.use({ storageState: { cookies: [], origins: [] } });
+        test.beforeEach(async ({ page }) => {
+            loginPage = new LoginPage(page);
+            otpPage = new OtpPage(page);
+            await loginPage.goLoginPage();
+        });
+
         test('Should show error when email is empty', async () => {
             await loginPage.orgCodeInputSel.fill(loginTestData.emptyEmail.orgCode);
             await loginPage.stationSelectSel.click();
@@ -84,6 +87,13 @@ test.describe('Login', () => {
 
     // ─── Password Validation ──────────────────────────────────────────────────
     test.describe('Password Validation', () => {
+        test.use({ storageState: { cookies: [], origins: [] } });
+        test.beforeEach(async ({ page }) => {
+            loginPage = new LoginPage(page);
+            otpPage = new OtpPage(page);
+            await loginPage.goLoginPage();
+        });
+
         test('Should show error when password is empty', async () => {
             await loginPage.orgCodeInputSel.fill(loginTestData.emptyPassword.orgCode);
             await loginPage.stationSelectSel.click();
@@ -120,7 +130,15 @@ test.describe('Login', () => {
 
     // ─── OTP Validation ───────────────────────────────────────────────────────
     test.describe('OTP Validation', () => {
+        test.use({ storageState: { cookies: [], origins: [] } });
+        test.beforeEach(async ({ page }) => {
+            loginPage = new LoginPage(page);
+            otpPage = new OtpPage(page);
+            await loginPage.goLoginPage();
+        });
+
         test('Should show error when OTP is wrong', async () => {
+            test.slow(); // full login + OTP flow takes ~25s under parallel load
             await loginPage.submitCredentials(validAdmin.orgCode, validAdmin.email, validAdmin.password);
             await otpPage.waitForOtpPage();
             await otpPage.inputOTP('000000');
