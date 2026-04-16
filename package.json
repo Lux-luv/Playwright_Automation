@@ -10,11 +10,11 @@
     "test": "tests"
   },
   "scripts": {
-    "test:stag": "rm -rf playwright-report test-results && ENV=stag REPORT_NAME=all REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test --grep-invert '@uat'; rm -rf test-results",
-    "test:uat": "rm -rf playwright-report test-results && ENV=uat REPORT_NAME=all REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test --grep-invert '@stag'; rm -rf test-results",
-    "test:login:stag": "rm -rf playwright-report test-results && ENV=stag REPORT_NAME=login REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/login.spec.ts --project=chromium --grep-invert '@uat'; rm -rf test-results",
-    "test:login:uat": "rm -rf playwright-report test-results && ENV=uat REPORT_NAME=login REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/login.spec.ts --project=chromium --grep-invert '@stag'; rm -rf test-results",
-    "report": "npx playwright show-report $(ls -dt playwright-report/*/ | head -1)"
+    "test:stag": "rm -rf playwright-report test-results && ENV=stag REPORT_NAME=all REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test --grep-invert '@uat'; rm -rf test-results && npm run report",
+    "test:uat": "rm -rf playwright-report test-results && ENV=uat REPORT_NAME=all REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test --grep-invert '@stag'; rm -rf test-results && npm run report",
+    "test:login:stag": "rm -rf playwright-report test-results && ENV=stag REPORT_NAME=login REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/login.spec.ts --project=chromium --grep-invert '@uat'; rm -rf test-results && npm run report",
+    "test:login:uat": "rm -rf playwright-report test-results && ENV=uat REPORT_NAME=login REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/login.spec.ts --project=chromium --grep-invert '@stag'; rm -rf test-results && npm run report",
+    "report": "lsof -ti :9323 | xargs kill -9 2>/dev/null; npx playwright show-report $(ls -dt playwright-report/*/ | head -1)"
   },
   "dependencies": {
     "dotenv": "^17.2.3",
@@ -22,5 +22,7 @@
     "playwright-core": "^1.56.1",
     "undici-types": "^7.16.0"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "@types/node": "^25.6.0"
+  }
 }

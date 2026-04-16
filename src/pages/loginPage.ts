@@ -18,11 +18,11 @@ export class LoginPage {
 
     constructor(page: Page) {
         this.page = page;
-        this.orgCodeInputSel  = page.locator('[placeholder="Enter Organization Code"]');
-        this.stationSelectSel = page.locator('.ant-select-selector:has(#login_stationId)');
+        this.orgCodeInputSel  = page.locator('#login_code');
+        this.stationSelectSel = page.locator('#login_stationId');
         this.stationOptionSel = page.locator('.ant-select-item').first();
-        this.emailInputSel    = page.getByRole('textbox', { name: 'Enter Email' });
-        this.passwordInputSel = page.getByRole('textbox', { name: 'Enter Password' });
+        this.emailInputSel    = page.locator('#login_email');
+        this.passwordInputSel = page.locator('#login_password');
         this.loginBtnSel      = page.getByRole('button', { name: 'Log in' });
         this.errorMessageSel  = page.locator('.ant-form-item-explain-error');
         // Server-side error dialog

@@ -19,7 +19,10 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: [['html', { outputFolder: reportFolder, open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: reportFolder, open: 'never' }],
+  ],
   use: {
     headless: false,
     viewport: { width: 1920, height: 1080 },

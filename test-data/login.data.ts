@@ -11,6 +11,7 @@ export const invalidAdmin: UserCredentials = {
   orgCode:  process.env.ORG_CODE  ?? '',
   email:    'invalid.user@example.com',
   password: process.env.PASSWORD  ?? '',
+  otpCode:  '',
 };
 
 export const loginTestData = {

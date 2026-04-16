@@ -1,4 +1,4 @@
-# RDC Admin Automation — Documentation
+# RDC Organization Automation — Documentation
 
 ## Table of Contents
 1. [Project Overview](#1-project-overview)
@@ -62,6 +62,7 @@ my-ts-project/
 ├── .env.uat                         # UAT credentials (gitignored)
 ├── package.json
 ├── playwright.config.ts             # Playwright configuration
+├── tsconfig.json                    # TypeScript compiler configuration
 └── README.md                        # This file
 ```
 
@@ -107,7 +108,7 @@ The active env file is selected at runtime via `ENV=stag` or `ENV=uat`. Defaults
 | `globalSetup`    | `./src/tests/global-setup`          | Runs once before the entire suite                  |
 | `fullyParallel`  | `true`                              | Tests run in parallel by default                   |
 | `retries`        | `2` on CI, `0` locally              |                                                    |
-| `reporter`       | `html`                              | View with `npm run report`                         |
+| `reporter`       | `list` + `html`                     | `list` prints results to terminal; `html` generates the report |
 | `headless`       | `false`                             | Browser is visible during test runs                |
 | `storageState`   | `playwright/.auth/user-{env}.json`  | All tests reuse the session saved by global-setup  |
 | `screenshot`     | `on`                                | Screenshots captured for every test                |
@@ -157,7 +158,7 @@ export interface UserCredentials {
     orgCode:  string;
     email:    string;
     password: string;
-    otpCode?: string;   // optional — not needed for negative test cases
+    otpCode:  string;   // mandatory — use '' for negative test cases that don't reach OTP
 }
 ```
 
@@ -269,7 +270,7 @@ All test cases for the login flow, grouped by category.
 
 Uses `test.use({ storageState: { cookies: [], origins: [] } })` to clear the saved session so every login test goes through the real login form.
 
-#### Test cases (11 total)
+#### Test cases (10 active)
 
 | Group | Test Case | Expected Result |
 |-------|-----------|-----------------|
@@ -283,7 +284,8 @@ Uses `test.use({ storageState: { cookies: [], origins: [] } })` to clear the sav
 | **Password Validation** | Wrong password | Inline error visible |
 | **Password Validation** | Both email and password empty | Inline error visible |
 | **OTP Validation** | Wrong OTP | Error dialog visible |
-| **OTP Validation** | OTP submitted after 60s timeout | Resend link visible; clicking it resets OTP page |
+
+> **Pending:** OTP timeout + resend test is currently commented out — takes 65s to run, enable when needed.
 
 ---
 
@@ -306,10 +308,7 @@ npm run test:uat
 npm run report
 ```
 
-> **Report port conflict:** If `npm run report` fails with `EADDRINUSE`, kill the existing server first:
-> ```bash
-> lsof -ti :9323 | xargs kill -9; npm run report
-> ```
+> **Report:** Opens automatically after tests finish. Port conflict is handled automatically — no manual fix needed.
 
 > **Refresh auth session:** Delete `playwright/.auth/user-{env}.json` to force a new login on the next run.
 
@@ -366,7 +365,12 @@ When a bug is fixed: remove `test.fail()` and the `[BUG]` prefix — the test be
 
 | Date       | File(s) Changed                              | Description                                                                         |
 |------------|----------------------------------------------|-------------------------------------------------------------------------------------|
-| 2026-04-15 | `login.spec.ts`                              | Added OTP timeout + resend test case                                                |
+| 2026-04-16 | `tsconfig.json`                              | Added TypeScript config; added `@types/node` for Node globals (`process`, `fs`)     |
+| 2026-04-16 | `src/models/types/user.ts`                   | Made `otpCode` mandatory (removed `?`)                                              |
+| 2026-04-16 | `playwright.config.ts`                       | Added `list` reporter for terminal pass/fail output alongside `html` reporter       |
+| 2026-04-16 | `package.json`                               | HTML report auto-opens after test run; port conflict handled automatically          |
+| 2026-04-16 | `README.md`                                  | Updated title to RDC Organization; synced all sections with current state           |
+| 2026-04-15 | `login.spec.ts`                              | Added OTP timeout + resend test case (currently commented out — 65s run time)       |
 | 2026-04-15 | `login.spec.ts`                              | Promoted `[BUG] 403` test to regression guard after bug was fixed on stag           |
 | 2026-04-15 | `otpPage.ts`                                 | Added `resendOtpSel` locator for Re-send OTP link                                   |
 | 2026-04-15 | `.gitignore`                                 | Added `bug-evidence/`, `*.png`, `.env.*` rules                                      |

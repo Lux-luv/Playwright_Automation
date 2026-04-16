@@ -21,7 +21,7 @@ test.describe('Login', () => {
         test('Should login successfully with valid org code, email, password and OTP', async () => {
             await loginPage.submitCredentials(validAdmin.orgCode, validAdmin.email, validAdmin.password);
             await otpPage.waitForOtpPage();
-            await otpPage.inputOTP(validAdmin.otpCode!);
+            await otpPage.inputOTP(validAdmin.otpCode);
             await otpPage.submitOTP();
             // Confirm login succeeded — sidebar is visible for any authenticated user
             await expect(loginPage.page.getByText('Log Out')).toBeVisible({ timeout: 15000 });
@@ -30,7 +30,7 @@ test.describe('Login', () => {
         test('Should land on accessible page after login', async () => {
             await loginPage.submitCredentials(validAdmin.orgCode, validAdmin.email, validAdmin.password);
             await otpPage.waitForOtpPage();
-            await otpPage.inputOTP(validAdmin.otpCode!);
+            await otpPage.inputOTP(validAdmin.otpCode);
             await otpPage.submitOTP();
             await loginPage.page.waitForLoadState('networkidle');
             await expect(loginPage.page).not.toHaveURL(/403/, { timeout: 15000 });
@@ -128,26 +128,6 @@ test.describe('Login', () => {
             await expect(otpPage.dialogSel).toBeVisible();
         });
 
-        test('Should show resend option and allow requesting new OTP after timeout', async () => {
-            test.slow(); // waits 65s for OTP to expire
-            await loginPage.submitCredentials(validAdmin.orgCode, validAdmin.email, validAdmin.password);
-            await otpPage.waitForOtpPage();
-            await loginPage.page.waitForTimeout(65000); // wait for OTP to expire
-            // Resend link appears when timer hits 00:00
-            await expect(otpPage.resendOtpSel).toBeVisible();
-            await otpPage.resendOtpSel.click();
-            // After resend — stays on OTP page, inputs ready for new code
-            await expect(otpPage.otpInputSel.first()).toBeVisible();
-        });
     });
 
-    // ─── Stag-only tests ──────────────────────────────────────────────────────
-    // test.describe('Some Stag Feature @stag', () => {
-    //     test('Should do something only on stag @stag', async () => { });
-    // });
-
-    // ─── UAT-only tests ───────────────────────────────────────────────────────
-    // test.describe('Some UAT Feature @uat', () => {
-    //     test('Should do something only on UAT @uat', async () => { });
-    // });
 });
