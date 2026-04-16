@@ -32,6 +32,9 @@ export default defineConfig({
     video: 'on',
     permissions: ['geolocation'],
     geolocation: { latitude: 10.762622, longitude: 106.660172 },
+    extraHTTPHeaders: {
+      ...(process.env.RECAPTCHA_TOKEN && { 'recaptcha-token': process.env.RECAPTCHA_TOKEN }),
+    },
   },
 
   projects: [

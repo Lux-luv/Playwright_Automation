@@ -11,10 +11,13 @@
    - [utils/utils.ts](#62-utilsutilsts)
    - [models/types/user.ts](#63-modelstypesuserts)
    - [test-data/login.data.ts](#64-test-datalogindata.ts)
-   - [pages/loginPage.ts](#65-pagesloginpagets)
-   - [pages/otpPage.ts](#66-pagesotppagets)
-   - [tests/global-setup.ts](#67-testsglobal-setupts)
-   - [tests/login.spec.ts](#68-testsloginspects)
+   - [test-data/forgotPassword.data.ts](#65-test-dataforgotpassworddatats)
+   - [pages/loginPage.ts](#66-pagesloginpagets)
+   - [pages/otpPage.ts](#67-pagesotppagets)
+   - [pages/forgotPasswordPage.ts](#68-pagesforgotpasswordpagets)
+   - [tests/global-setup.ts](#69-testsglobal-setupts)
+   - [tests/login.spec.ts](#610-testsloginspects)
+   - [tests/forgotPassword.spec.ts](#611-testsforgotpasswordspects)
 7. [Running Tests](#7-running-tests)
 8. [Auth Session Flow](#8-auth-session-flow)
 9. [Bug Tracking Pattern](#9-bug-tracking-pattern)
@@ -24,7 +27,7 @@
 
 ## 1. Project Overview
 
-This project is an end-to-end test automation suite for the **RDC Admin** web application. It is built with:
+This project is an end-to-end test automation suite for the **RDC Organization** web application. It is built with:
 
 - **Playwright** — browser automation framework
 - **TypeScript** — strongly typed language
@@ -50,14 +53,17 @@ my-ts-project/
 │   │       └── user.ts             # TypeScript interfaces
 │   ├── pages/
 │   │   ├── loginPage.ts            # Page Object: Login page
-│   │   └── otpPage.ts              # Page Object: OTP page
+│   │   ├── otpPage.ts              # Page Object: OTP page
+│   │   └── forgotPasswordPage.ts   # Page Object: Forgot Password page
 │   ├── tests/
 │   │   ├── global-setup.ts         # One-time login before test suite
-│   │   └── login.spec.ts           # Login test cases
+│   │   ├── login.spec.ts           # Login test cases
+│   │   └── forgotPassword.spec.ts  # Forgot Password test cases
 │   └── utils/
 │       └── utils.ts                # Environment variable helpers
 ├── test-data/
-│   └── login.data.ts               # Test input data for login tests
+│   ├── login.data.ts               # Test input data for login tests
+│   └── forgotPassword.data.ts      # Test input data for forgot password tests
 ├── .env.stag                        # Stag credentials (gitignored)
 ├── .env.uat                         # UAT credentials (gitignored)
 ├── package.json
@@ -88,13 +94,15 @@ Create `.env.stag` and `.env.uat` at the project root and fill in credentials (s
 
 Each environment has its own file: `.env.stag` and `.env.uat`.
 
-| Variable   | Description                        | Example                            |
-|------------|------------------------------------|------------------------------------|
-| `BASE_URL`  | Base URL of the application        | `https://drc-admin.stag.tribox.me` |
-| `ORG_CODE`  | Organisation code for login        | `MYORG001`                         |
-| `EMAIL`     | Login email                        | `user@yopmail.com`                 |
-| `PASSWORD`  | Login password                     | `MyPassword123@`                   |
-| `OTP_CODE`  | 6-digit OTP code for 2FA           | `111111`                           |
+| Variable          | Description                                          | Example                            |
+|-------------------|------------------------------------------------------|------------------------------------|
+| `BASE_URL`        | Base URL of the application                          | `https://drc-admin.stag.tribox.me` |
+| `ORG_CODE`        | Organisation code for login and forgot password      | `MYORG001`                         |
+| `EMAIL`           | Login email / registered email for forgot password   | `user@yopmail.com`                 |
+| `PASSWORD`        | Login password                                       | `MyPassword123@`                   |
+| `OTP_CODE`        | 6-digit OTP code for 2FA                             | `111111`                           |
+| `EMPLOYEE_ID`     | Employee ID for forgot password form                 | `QUY806938250001`                  |
+| `RECAPTCHA_TOKEN` | Cloudflare Turnstile bypass token (dev/stag only)    | `abcde`                            |
 
 The active env file is selected at runtime via `ENV=stag` or `ENV=uat`. Defaults to `stag` if `ENV` is not set.
 
@@ -160,6 +168,12 @@ export interface UserCredentials {
     password: string;
     otpCode:  string;   // mandatory — use '' for negative test cases that don't reach OTP
 }
+
+export interface ForgotPasswordCredentials {
+    orgCode:    string;
+    employeeId: string;
+    email:      string;
+}
 ```
 
 ---
@@ -188,7 +202,30 @@ Centralises all test input data for login tests. Credentials are pulled from env
 
 ---
 
-### 6.5 `pages/loginPage.ts`
+### 6.5 `test-data/forgotPassword.data.ts`
+
+Centralises all test input data for forgot password tests. Credentials are pulled from env vars at runtime.
+
+| Export                  | Description                                              |
+|-------------------------|----------------------------------------------------------|
+| `validForgotPassword`   | Valid credentials for the happy path test                |
+| `forgotPasswordTestData`| All negative test input values, grouped by field         |
+
+**`forgotPasswordTestData` fields:**
+
+| Field                | Org Code | Employee ID | Email                    | Notes                          |
+|----------------------|----------|-------------|--------------------------|--------------------------------|
+| `wrongOrgCode`       | invalid  | valid       | valid                    | Invalid org code               |
+| `wrongEmployeeId`    | valid    | invalid     | valid                    | Invalid employee ID            |
+| `emptyOrgCode`       | `""`     | valid       | valid                    | Empty org code                 |
+| `emptyEmployeeId`    | valid    | `""`        | valid                    | Empty employee ID              |
+| `emptyEmail`         | valid    | valid       | `""`                     | Empty email field              |
+| `invalidEmailFormat` | valid    | valid       | `"notanemail"`           | Invalid email format           |
+| `unregisteredEmail`  | valid    | valid       | `"notfound@example.com"` | Email not registered in system |
+
+---
+
+### 6.6 `pages/loginPage.ts`
 
 Page Object for the Login page.
 
@@ -222,7 +259,7 @@ Page Object for the Login page.
 
 ---
 
-### 6.6 `pages/otpPage.ts`
+### 6.7 `pages/otpPage.ts`
 
 Page Object for the OTP verification page.
 
@@ -247,7 +284,34 @@ Page Object for the OTP verification page.
 
 ---
 
-### 6.7 `tests/global-setup.ts`
+### 6.8 `pages/forgotPasswordPage.ts`
+
+Page Object for the Forgot Password page.
+
+#### Locators
+
+| Property               | Description                                               |
+|------------------------|-----------------------------------------------------------|
+| `orgCodeInputSel`      | Organisation code input                                   |
+| `employeeIdInputSel`   | Employee ID input                                         |
+| `emailInputSel`        | Registered email input                                    |
+| `submitBtnSel`         | Submit button                                             |
+| `confirmResetBtnSel`   | Confirm Reset button (appears in confirmation dialog)     |
+| `dialogOkBtnSel`       | Okay button inside the success dialog                     |
+| `dialogSel`            | Error dialog (server-side validation failures)            |
+| `errorMessageSel`      | Inline field validation error (`.ant-form-item-explain-error`) |
+| `requestSubmittedSel`  | "Request Submitted" success message                       |
+| `backBtnSel`           | Back button — returns to login page                       |
+
+#### Methods
+
+| Method | Description |
+|--------|-------------|
+| `submitForgotPassword(orgCode, employeeId, email)` | Fills all three fields and clicks Submit |
+
+---
+
+### 6.9 `tests/global-setup.ts`
 
 Runs **once before the entire test suite**. Logs in and saves the authenticated session to `playwright/.auth/user-{env}.json`. All subsequent tests load this session via `storageState`, skipping the login step entirely.
 
@@ -264,7 +328,7 @@ delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;
 
 ---
 
-### 6.8 `tests/login.spec.ts`
+### 6.10 `tests/login.spec.ts`
 
 All test cases for the login flow, grouped by category.
 
@@ -289,6 +353,28 @@ Uses `test.use({ storageState: { cookies: [], origins: [] } })` to clear the sav
 
 ---
 
+### 6.11 `tests/forgotPassword.spec.ts`
+
+All test cases for the forgot password flow, grouped by category.
+
+Uses `test.use({ storageState: { cookies: [], origins: [] } })` to clear the saved session so every test goes through the real form.
+
+#### Test cases (9 active)
+
+| Group | Test Case | Expected Result |
+|-------|-----------|-----------------|
+| **Happy Path** | Valid org code, employee ID and email | "Request Submitted" visible → Okay → login page |
+| **Org Code Validation** | Invalid org code | Error dialog visible |
+| **Org Code Validation** | Empty org code | Form blocked — Confirm Reset not shown |
+| **Employee ID Validation** | Invalid employee ID | Error dialog visible |
+| **Employee ID Validation** | Empty employee ID | Form blocked — Confirm Reset not shown |
+| **Email Validation** | Empty email | Inline error visible |
+| **Email Validation** | Invalid email format | Inline error visible |
+| **Email Validation** | Unregistered email | Error dialog visible after Confirm Reset |
+| **Navigation** | Back button clicked | Redirected to login page |
+
+---
+
 ## 7. Running Tests
 
 ```bash
@@ -297,6 +383,12 @@ npm run test:login:stag
 
 # Run all login tests on UAT
 npm run test:login:uat
+
+# Run all forgot password tests on stag
+npm run test:forgotpw:stag
+
+# Run all forgot password tests on UAT
+npm run test:forgotpw:uat
 
 # Run full suite on stag
 npm run test:stag
@@ -365,8 +457,14 @@ When a bug is fixed: remove `test.fail()` and the `[BUG]` prefix — the test be
 
 | Date       | File(s) Changed                              | Description                                                                         |
 |------------|----------------------------------------------|-------------------------------------------------------------------------------------|
+| 2026-04-16 | `src/tests/forgotPassword.spec.ts`           | Added 9 test cases: happy path, org code, employee ID, email validation, navigation |
+| 2026-04-16 | `src/pages/forgotPasswordPage.ts`            | New page object for Forgot Password page with all locators and `submitForgotPassword` method |
+| 2026-04-16 | `test-data/forgotPassword.data.ts`           | New data file: `validForgotPassword` + 7 negative test data entries                 |
+| 2026-04-16 | `src/models/types/user.ts`                   | Added `ForgotPasswordCredentials` interface; made `otpCode` mandatory               |
+| 2026-04-16 | `playwright.config.ts`                       | Added `extraHTTPHeaders` for Cloudflare Turnstile bypass (`RECAPTCHA_TOKEN`)        |
+| 2026-04-16 | `.env.stag`, `.env.uat`                      | Added `EMPLOYEE_ID`; added `RECAPTCHA_TOKEN` to stag                                |
+| 2026-04-16 | `package.json`                               | Added `test:forgotpw:stag` and `test:forgotpw:uat` scripts                          |
 | 2026-04-16 | `tsconfig.json`                              | Added TypeScript config; added `@types/node` for Node globals (`process`, `fs`)     |
-| 2026-04-16 | `src/models/types/user.ts`                   | Made `otpCode` mandatory (removed `?`)                                              |
 | 2026-04-16 | `playwright.config.ts`                       | Added `list` reporter for terminal pass/fail output alongside `html` reporter       |
 | 2026-04-16 | `package.json`                               | HTML report auto-opens after test run; port conflict handled automatically          |
 | 2026-04-16 | `README.md`                                  | Updated title to RDC Organization; synced all sections with current state           |

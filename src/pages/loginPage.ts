@@ -15,6 +15,7 @@ export class LoginPage {
     readonly dialogMessageSel: Locator;
     readonly dialogOkBtnSel: Locator;
     readonly notificationSel: Locator;
+    readonly forgotPasswordLinkSel: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -31,6 +32,8 @@ export class LoginPage {
         this.dialogOkBtnSel   = page.getByRole('button', { name: 'Okay' });
         // Ant Design notification toast (used for server errors like wrong password)
         this.notificationSel  = page.locator('.ant-message-error, .ant-notification-notice-error');
+        // Forgot password link on login page
+        this.forgotPasswordLinkSel = page.getByRole('link', { name: 'Forgot Password?' });
     }
 
     async goLoginPage(): Promise<void> {
