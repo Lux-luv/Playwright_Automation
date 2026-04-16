@@ -5,7 +5,7 @@ import { validAdmin, loginTestData } from '../../test-data/login.data';
 import { BASE_URL } from '../utils/utils';
 import { ROUTES } from '../config/routes';
 
-test.describe('Login', () => {
+test.describe('Login @stag', () => {
     let loginPage: LoginPage;
     let otpPage: OtpPage;
 
