@@ -18,6 +18,8 @@
    - [tests/global-setup.ts](#69-testsglobal-setupts)
    - [tests/login.spec.ts](#610-testsloginspects)
    - [tests/forgotPassword.spec.ts](#611-testsforgotpasswordspects)
+   - [pages/queryCitizenPage.ts](#612-pagesquerycitizenpagets)
+   - [tests/queryCitizen.spec.ts](#613-testsquerycitizenpects)
 7. [Running Tests](#7-running-tests)
 8. [Auth Session Flow](#8-auth-session-flow)
 9. [Bug Tracking Pattern](#9-bug-tracking-pattern)
@@ -54,11 +56,13 @@ my-ts-project/
 │   ├── pages/
 │   │   ├── loginPage.ts            # Page Object: Login page
 │   │   ├── otpPage.ts              # Page Object: OTP page
-│   │   └── forgotPasswordPage.ts   # Page Object: Forgot Password page
+│   │   ├── forgotPasswordPage.ts   # Page Object: Forgot Password page
+│   │   └── queryCitizenPage.ts     # Page Object: Query Citizen page
 │   ├── tests/
 │   │   ├── global-setup.ts         # One-time login before test suite
 │   │   ├── login.spec.ts           # Login test cases
-│   │   └── forgotPassword.spec.ts  # Forgot Password test cases
+│   │   ├── forgotPassword.spec.ts  # Forgot Password test cases
+│   │   └── queryCitizen.spec.ts    # Query Citizen test cases
 │   └── utils/
 │       └── utils.ts                # Environment variable helpers
 ├── test-data/
@@ -334,12 +338,11 @@ All test cases for the login flow, grouped by category.
 
 Uses `test.use({ storageState: { cookies: [], origins: [] } })` to clear the saved session so every login test goes through the real login form.
 
-#### Test cases (10 active)
+#### Test cases (9 active)
 
 | Group | Test Case | Expected Result |
 |-------|-----------|-----------------|
-| **Happy Path** | Valid org code, email, password + OTP | "Log Out" sidebar link visible |
-| **Happy Path** | Post-login page is accessible | URL does not contain `/403` |
+| **Happy Path** | Authenticated app loads after login | "Log Out" sidebar link visible (uses saved session) |
 | **Org Code Validation** | Invalid org code | Inline error visible |
 | **Email Validation** | Empty email | Inline error visible |
 | **Email Validation** | Invalid email format | Inline error visible |
@@ -375,6 +378,26 @@ Uses `test.use({ storageState: { cookies: [], origins: [] } })` to clear the sav
 
 ---
 
+### 6.12 `pages/queryCitizenPage.ts`
+
+Page Object for the Query Citizen page (Population Registry). Currently a skeleton — locators and methods will be added when happy path test cases are implemented.
+
+---
+
+### 6.13 `tests/queryCitizen.spec.ts`
+
+Test cases for the Query Citizen feature, grouped by category. Uses the saved session from global-setup — no login needed per test.
+
+#### Test cases (1 active)
+
+| Group | Test Case | Expected Result |
+|-------|-----------|-----------------|
+| **Access** | Account has permission to access Query Citizen after login | No 403 responses detected on page load |
+
+> **Note:** Happy path (search by National ID / Electoral ID) will be added once the access gate test passes and codegen is completed.
+
+---
+
 ## 7. Running Tests
 
 ```bash
@@ -389,6 +412,12 @@ npm run test:forgotpw:stag
 
 # Run all forgot password tests on UAT
 npm run test:forgotpw:uat
+
+# Run Query Citizen tests on stag
+npm run test:querycitizen:stag
+
+# Run Query Citizen tests on UAT
+npm run test:querycitizen:uat
 
 # Run full suite on stag
 npm run test:stag
@@ -457,6 +486,14 @@ When a bug is fixed: remove `test.fail()` and the `[BUG]` prefix — the test be
 
 | Date       | File(s) Changed                              | Description                                                                         |
 |------------|----------------------------------------------|-------------------------------------------------------------------------------------|
+| 2026-04-17 | `src/tests/queryCitizen.spec.ts`             | New spec: permission gate test — fails if 403 detected after login                  |
+| 2026-04-17 | `src/pages/queryCitizenPage.ts`              | New page object skeleton for Query Citizen page                                     |
+| 2026-04-17 | `src/config/routes.ts`                       | Fixed `queryCitizen` route from `/query-citizen` to `/citizen/query-citizen`        |
+| 2026-04-17 | `package.json`                               | Added `test:querycitizen:stag` and `test:querycitizen:uat` scripts                  |
+| 2026-04-17 | `src/tests/login.spec.ts`                    | Stabilized suite — session-based happy path, `test.slow()` for OTP, `@stag` tag    |
+| 2026-04-17 | `src/pages/loginPage.ts`                     | Added `force: true` to station option click to bypass Ant Design animation          |
+| 2026-04-17 | `playwright.config.ts`                       | Disabled Firefox — Cloudflare Turnstile blocks page load                            |
+| 2026-04-17 | `package.json`                               | Delete auth session before each run so global-setup always refreshes                |
 | 2026-04-16 | `src/tests/forgotPassword.spec.ts`           | Added 9 test cases: happy path, org code, employee ID, email validation, navigation |
 | 2026-04-16 | `src/pages/forgotPasswordPage.ts`            | New page object for Forgot Password page with all locators and `submitForgotPassword` method |
 | 2026-04-16 | `test-data/forgotPassword.data.ts`           | New data file: `validForgotPassword` + 7 negative test data entries                 |

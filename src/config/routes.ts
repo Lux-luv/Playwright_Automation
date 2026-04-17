@@ -1,4 +1,4 @@
 export const ROUTES = {
   login:        '/login-operator',
-  queryCitizen: '/query-citizen',
+  queryCitizen: '/citizen/query-citizen',
 } as const;
