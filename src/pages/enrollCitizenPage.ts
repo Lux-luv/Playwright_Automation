@@ -1,0 +1,199 @@
+import { Locator, Page } from '@playwright/test';
+
+export class EnrollCitizenPage {
+    readonly page: Page;
+
+    // Navigation
+    readonly populationRegistryMenuSel: Locator;
+    readonly enrollCitizenMenuItemSel:  Locator;
+
+    // Photo
+    readonly uploadPhotoBtnSel: Locator;
+
+    // Personal info
+    readonly firstNameInputSel:  Locator;
+    readonly lastNameInputSel:   Locator;
+    readonly dobInputSel:        Locator;
+    readonly todayBtnSel:        Locator;
+    readonly genderDisplaySel:   Locator;  // visible span — click to open gender dropdown
+    readonly maleOptionSel:      Locator;
+    readonly femaleOptionSel:    Locator;
+    readonly phoneInputSel:      Locator;
+    readonly phoneVerifyBtnSel:  Locator;
+
+    // Email
+    readonly emailInputSel:     Locator;
+    readonly emailVerifyBtnSel: Locator;
+
+    // Shared "Confirm" button — OTP modal (phone/email) + supporting document dialog
+    readonly confirmBtnSel: Locator;
+
+    // Origin address
+    readonly originProvinceSel:     Locator;
+    readonly provinceSearchSel:     Locator;
+    readonly originCitySel:         Locator;
+    readonly originCommuneSel:      Locator;
+    readonly originAddressInputSel: Locator;
+
+    // Current address
+    readonly currentProvinceSel: Locator;
+    readonly currentCitySel:     Locator;
+    readonly currentCommuneSel:  Locator;
+
+    // Supporting document
+    readonly addSupportingDocBtnSel: Locator;
+    readonly uploadDocBtnSel:        Locator;
+
+    // Main form submit + confirmation modal + final step
+    readonly submitBtnSel:  Locator;
+    readonly enrollBtnSel:  Locator;
+    readonly cancelBtnSel:  Locator;
+    readonly proceedBtnSel: Locator;
+    readonly okayBtnSel:    Locator;
+
+    constructor(page: Page) {
+        this.page = page;
+
+        this.populationRegistryMenuSel = page.getByRole('menuitem', { name: 'Population Registry' }).locator('span');
+        this.enrollCitizenMenuItemSel  = page.getByText('Enroll Citizen');
+
+        this.uploadPhotoBtnSel = page.getByRole('button', { name: 'Upload Photo' });
+
+        this.firstNameInputSel  = page.getByRole('textbox', { name: '* First Name' });
+        this.lastNameInputSel   = page.getByRole('textbox', { name: '* Last Name' });
+        this.dobInputSel        = page.getByRole('textbox', { name: '* Date of Birth' });
+        this.todayBtnSel        = page.getByText('Today');
+        this.genderDisplaySel   = page.locator('span.ant-select-selection-item[title="MALE"]');
+        this.maleOptionSel      = page.getByTitle('MALE').locator('.ant-select-item-option-content');
+        this.femaleOptionSel    = page.getByTitle('FEMALE').locator('.ant-select-item-option-content');
+        this.phoneInputSel      = page.getByRole('textbox', { name: 'ID Photo* Phone Number' });
+        this.phoneVerifyBtnSel  = page.getByRole('button', { name: 'Verify' }).first();
+
+        this.emailInputSel     = page.getByRole('textbox', { name: 'Email' });
+        // After phone is verified its button is gone — email Verify becomes the first (and only) one
+        this.emailVerifyBtnSel = page.getByRole('button', { name: 'Verify' }).first();
+
+        this.confirmBtnSel = page.getByRole('button', { name: 'Confirm' });
+
+        this.originProvinceSel     = page.locator('#create-user_provinceId');
+        this.provinceSearchSel     = page.getByRole('textbox', { name: 'Search province...' });
+        this.originCitySel         = page.locator('#create-user_cityId');
+        this.originCommuneSel      = page.locator('#create-user_communeId');
+        this.originAddressInputSel = page.getByRole('textbox', { name: '* Address' });
+
+        this.currentProvinceSel = page.locator('#create-user_currentProvinceId');
+        this.currentCitySel     = page.locator('#create-user_currentCityId');
+        this.currentCommuneSel  = page.locator('#create-user_currentCommuneId');
+
+        this.addSupportingDocBtnSel = page.getByRole('button', { name: 'upload Upload Supporting' });
+        this.uploadDocBtnSel        = page.getByRole('button', { name: 'upload Upload', exact: true });
+
+        this.submitBtnSel  = page.getByRole('button', { name: 'Submit' });
+        this.enrollBtnSel  = page.getByRole('button', { name: 'Enroll' });
+        this.cancelBtnSel  = page.getByRole('button', { name: 'Cancel' });
+        this.proceedBtnSel = page.getByRole('button', { name: 'Proceed' });
+        this.okayBtnSel    = page.getByRole('button', { name: 'Okay' });
+    }
+
+    async navigateToEnrollCitizen(): Promise<void> {
+        await this.populationRegistryMenuSel.click();
+        await this.enrollCitizenMenuItemSel.click();
+    }
+
+    async uploadPhoto(filePath: string): Promise<void> {
+        const [fileChooser] = await Promise.all([
+            this.page.waitForEvent('filechooser'),
+            this.uploadPhotoBtnSel.click(),
+        ]);
+        await fileChooser.setFiles(filePath);
+    }
+
+    async fillPersonalInfo(
+        firstName: string,
+        lastName: string,
+        gender: 'MALE' | 'FEMALE',
+        phone: string,
+    ): Promise<void> {
+        await this.firstNameInputSel.fill(firstName);
+        await this.lastNameInputSel.fill(lastName);
+        await this.dobInputSel.click();
+        await this.todayBtnSel.click();
+        await this.genderDisplaySel.click();
+        if (gender === 'MALE') {
+            await this.maleOptionSel.click();
+        } else {
+            await this.femaleOptionSel.click();
+        }
+        await this.phoneInputSel.fill(phone);
+    }
+
+    async fillOtp(otpCode: string): Promise<void> {
+        for (let i = 0; i < otpCode.length; i++) {
+            await this.page
+                .getByRole('textbox', { name: `Please enter OTP character ${i + 1}` })
+                .fill(otpCode[i]);
+        }
+        await this.confirmBtnSel.click();
+        // Wait for OTP modal to fully close before continuing
+        await this.page.locator('.ant-modal-wrap').waitFor({ state: 'hidden' });
+    }
+
+    async verifyPhone(otpCode: string): Promise<void> {
+        await this.phoneVerifyBtnSel.click();
+        await this.fillOtp(otpCode);
+    }
+
+    async fillAndVerifyEmail(email: string, otpCode: string): Promise<void> {
+        await this.emailInputSel.fill(email);
+        await this.emailVerifyBtnSel.click();
+        await this.fillOtp(otpCode);
+    }
+
+    async fillOriginAddress(
+        province: string,
+        provinceSearch: string,
+        city: string,
+        commune: string,
+        address: string,
+    ): Promise<void> {
+        await this.originProvinceSel.click();
+        await this.provinceSearchSel.fill(provinceSearch);
+        await this.page.getByText(province).click();
+        await this.originCitySel.click();
+        await this.page.getByText(city, { exact: true }).click();
+        await this.originCommuneSel.click();
+        await this.page.getByText(commune).click();
+        await this.originAddressInputSel.fill(address);
+    }
+
+    async fillCurrentAddress(province: string, city: string): Promise<void> {
+        await this.page.locator('div').filter({ hasText: /^City$/ }).nth(5).click();
+        await this.currentProvinceSel.click();
+        await this.page.getByText(province).click();
+        await this.currentCitySel.click();
+        await this.page.getByText(city).click();
+        await this.currentCommuneSel.click();
+        await this.page.keyboard.press('ArrowDown');
+        await this.page.keyboard.press('Enter');
+    }
+
+    async addSupportingDocument(docType: string, filePath: string): Promise<void> {
+        await this.addSupportingDocBtnSel.click();
+        // rc_select ID is auto-generated by Ant Design — may need updating if page structure changes
+        await this.page.locator('#rc_select_21').click();
+        await this.page.getByText(docType).nth(2).click();
+        const [fileChooser] = await Promise.all([
+            this.page.waitForEvent('filechooser'),
+            this.uploadDocBtnSel.click(),
+        ]);
+        await fileChooser.setFiles(filePath);
+        await this.confirmBtnSel.click();
+    }
+
+    async submit(): Promise<void> {
+        await this.submitBtnSel.click();
+        await this.enrollBtnSel.click();
+        await this.proceedBtnSel.click();
+        await this.okayBtnSel.click();
+    }
+}

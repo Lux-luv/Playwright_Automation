@@ -21,7 +21,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [
     ['list'],
-    ['html', { outputFolder: reportFolder, open: 'never' }],
+    ['html', { outputFolder: reportFolder, open: 'always' }],
   ],
   use: {
     headless: false,
@@ -31,7 +31,7 @@ export default defineConfig({
     screenshot: 'on',
     video: 'on',
     permissions: ['geolocation'],
-    geolocation: { latitude: 10.762622, longitude: 106.660172 },
+    geolocation: { latitude: 11.598, longitude: 109.017 },
     extraHTTPHeaders: {
       ...(process.env.RECAPTCHA_TOKEN && { 'recaptcha-token': process.env.RECAPTCHA_TOKEN }),
     },
@@ -45,10 +45,5 @@ export default defineConfig({
         channel: 'chrome',
       },
     },
-    // Firefox disabled — Cloudflare Turnstile blocks page load on Firefox
-    // {
-    //   name: 'firefox',
-    //   use: { ...devices['Desktop Firefox'] },
-    // },
   ],
 });

@@ -26,7 +26,7 @@ async function globalSetup() {
     const context = await browser.newContext({
         userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
         permissions: ['geolocation'],
-        geolocation: { latitude: 10.762622, longitude: 106.660172 },
+        geolocation: { latitude: 11.598, longitude: 109.017 },
     });
 
     await context.addInitScript(() => {

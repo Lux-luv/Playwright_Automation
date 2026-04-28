@@ -1,0 +1,18 @@
+export const validEnrollCitizen = {
+    photoPath:            'test-data/assets/lux.jpg',
+    firstName:            'My',
+    lastName:             'Ngoc',
+    gender:               'FEMALE' as const,
+    phone:                '35235235',
+    email:                'myngoc@yopmail.com',
+    originProvince:       'Kinshasa',
+    originProvinceSearch: 'kin',
+    originCity:           'KINSHASA',
+    originCommune:        'BANDALUNGWA',
+    originAddress:        'AH1',
+    currentProvince:      'Bas-Uele',
+    currentCity:          'AKETI',
+    currentCommune:       'AKETI',
+    docType:              'Passport',
+    docPath:              'test-data/assets/lux.jpg',
+};

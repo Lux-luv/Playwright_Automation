@@ -20,6 +20,9 @@
    - [tests/forgotPassword.spec.ts](#611-testsforgotpasswordspects)
    - [pages/queryCitizenPage.ts](#612-pagesquerycitizenpagets)
    - [tests/queryCitizen.spec.ts](#613-testsquerycitizenpects)
+   - [pages/enrollCitizenPage.ts](#614-pagesenrollcitizenpagets)
+   - [tests/enrollCitizen.spec.ts](#615-testsenrollcitizenpects)
+   - [test-data/enrollCitizen.data.ts](#616-test-dataenrollcitizendatats)
 7. [Running Tests](#7-running-tests)
 8. [Auth Session Flow](#8-auth-session-flow)
 9. [Bug Tracking Pattern](#9-bug-tracking-pattern)
@@ -398,6 +401,106 @@ Test cases for the Query Citizen feature, grouped by category. Uses the saved se
 
 ---
 
+### 6.14 `pages/enrollCitizenPage.ts`
+
+Page Object for the Enroll Citizen page. Covers photo upload, personal info, OTP verification, origin/current address, supporting documents, and the full submission flow.
+
+#### Locators
+
+| Property | Description |
+|----------|-------------|
+| `populationRegistryMenuSel` | "Population Registry" sidebar menu item |
+| `enrollCitizenMenuItemSel` | "Enroll Citizen" submenu link |
+| `uploadPhotoBtnSel` | "Upload Photo" button |
+| `firstNameInputSel` | First Name text input |
+| `lastNameInputSel` | Last Name text input |
+| `dobInputSel` | Date of Birth text input |
+| `todayBtnSel` | "Today" shortcut in the date picker |
+| `genderDisplaySel` | Visible `<span title="MALE">` that opens the Gender dropdown |
+| `maleOptionSel` | MALE option inside the Gender dropdown |
+| `femaleOptionSel` | FEMALE option inside the Gender dropdown |
+| `phoneInputSel` | Phone Number text input |
+| `phoneVerifyBtnSel` | First "Verify" button (phone) — `.first()` while both Verify buttons are visible |
+| `emailInputSel` | Email text input |
+| `emailVerifyBtnSel` | "Verify" button for email — also `.first()` after phone button disappears |
+| `confirmBtnSel` | Shared "Confirm" button used in OTP modal and supporting document dialog |
+| `originProvinceSel` | Origin Province combobox (`#create-user_provinceId`) |
+| `provinceSearchSel` | Search textbox inside the Province dropdown |
+| `originCitySel` | Origin City combobox (`#create-user_cityId`) |
+| `originCommuneSel` | Origin Commune combobox (`#create-user_communeId`) |
+| `originAddressInputSel` | Origin Address text input |
+| `currentProvinceSel` | Current Province combobox (`#create-user_currentProvinceId`) |
+| `currentCitySel` | Current City combobox (`#create-user_currentCityId`) |
+| `currentCommuneSel` | Current Commune combobox (`#create-user_currentCommuneId`) |
+| `addSupportingDocBtnSel` | "Upload Supporting Documents" button |
+| `uploadDocBtnSel` | "Upload" button inside the supporting document dialog |
+| `submitBtnSel` | Main form Submit button |
+| `enrollBtnSel` | "Enroll" button in the confirmation modal |
+| `cancelBtnSel` | "Cancel" button in the confirmation modal |
+| `proceedBtnSel` | "Proceed" button in the second confirmation step |
+| `okayBtnSel` | "Okay" button in the final success popup |
+
+#### Methods
+
+| Method | Description |
+|--------|-------------|
+| `navigateToEnrollCitizen()` | Clicks Population Registry menu then Enroll Citizen submenu |
+| `uploadPhoto(filePath)` | Opens file chooser via button click and sets the photo file |
+| `fillPersonalInfo(firstName, lastName, gender, phone)` | Fills name, picks today's DOB, selects gender from dropdown, fills phone |
+| `fillOtp(otpCode)` | Fills each OTP digit individually then clicks Confirm; waits for modal to fully close |
+| `verifyPhone(otpCode)` | Clicks the phone Verify button then calls `fillOtp` |
+| `fillAndVerifyEmail(email, otpCode)` | Fills email, clicks Verify, then calls `fillOtp` |
+| `fillOriginAddress(province, provinceSearch, city, commune, address)` | Selects Province (with search), City, Commune, then fills Address |
+| `fillCurrentAddress(province, city)` | Selects Current Province and City; picks Commune via keyboard `ArrowDown` + `Enter` |
+| `addSupportingDocument(docType, filePath)` | Opens dialog, selects doc type via `#rc_select_21`, uploads file, clicks Confirm |
+| `submit()` | Clicks Submit → Enroll → Proceed → Okay to complete the full enrollment flow |
+
+> **Note:** The Commune virtual-scroll dropdown for Current Address is navigated with keyboard (`ArrowDown` + `Enter`) because the first visible option can become detached during Ant Design virtual scroll rendering.
+
+---
+
+### 6.15 `tests/enrollCitizen.spec.ts`
+
+Test cases for the Enroll Citizen feature. Uses the saved session from global-setup. Geolocation is overridden per spec to Ninh Chử coordinates (`11.598, 109.017`) — required for post-login app access.
+
+#### Test cases (2 active)
+
+| Group | Test Case | Expected Result |
+|-------|-----------|-----------------|
+| **Access** | Account has permission to access Enroll Citizen after login | No 403 responses detected on page load |
+| **Happy Path** | Successfully enroll a new citizen | URL stays on enroll citizen route after submission |
+
+> **Note:** The happy path uses `test.slow()` (3× default timeout) to accommodate OTP modals, file uploads, and the multi-step submission flow.
+
+---
+
+### 6.16 `test-data/enrollCitizen.data.ts`
+
+Test input data for the enroll citizen happy path. All file paths are relative to the project root.
+
+| Field | Value | Description |
+|-------|-------|-------------|
+| `photoPath` | `test-data/assets/lux.jpg` | ID photo for upload |
+| `firstName` | `My` | Citizen first name |
+| `lastName` | `Ngoc` | Citizen last name |
+| `gender` | `FEMALE` | Gender selection |
+| `phone` | `35235235` | Phone number (OTP sent here) |
+| `email` | `myngoc@yopmail.com` | Email address (OTP sent here) |
+| `originProvince` | `Kinshasa` | Origin province display text |
+| `originProvinceSearch` | `kin` | Search keyword for province dropdown |
+| `originCity` | `KINSHASA` | Origin city |
+| `originCommune` | `BANDALUNGWA` | Origin commune |
+| `originAddress` | `AH1` | Origin street address |
+| `currentProvince` | `Bas-Uele` | Current province |
+| `currentCity` | `AKETI` | Current city |
+| `currentCommune` | `AKETI` | Current commune (first option, keyboard-selected) |
+| `docType` | `Passport` | Supporting document type |
+| `docPath` | `test-data/assets/lux.jpg` | Supporting document file |
+
+> **Note:** `lux.jpg` is listed in `.gitignore` (`*.jpg`) and will not be committed. Place it in `test-data/assets/` before running the enroll tests.
+
+---
+
 ## 7. Running Tests
 
 ```bash
@@ -418,6 +521,12 @@ npm run test:querycitizen:stag
 
 # Run Query Citizen tests on UAT
 npm run test:querycitizen:uat
+
+# Run Enroll Citizen tests on stag
+npm run test:enrollcitizen:stag
+
+# Run Enroll Citizen tests on UAT
+npm run test:enrollcitizen:uat
 
 # Run full suite on stag
 npm run test:stag
@@ -486,6 +595,16 @@ When a bug is fixed: remove `test.fail()` and the `[BUG]` prefix — the test be
 
 | Date       | File(s) Changed                              | Description                                                                         |
 |------------|----------------------------------------------|-------------------------------------------------------------------------------------|
+| 2026-04-28 | `src/pages/enrollCitizenPage.ts`             | New page object: full Enroll Citizen flow (photo, personal info, OTP, addresses, supporting doc, submit) |
+| 2026-04-28 | `src/tests/enrollCitizen.spec.ts`            | New spec: access gate + happy path (2/2 passing); `test.slow()` + geolocation override |
+| 2026-04-28 | `test-data/enrollCitizen.data.ts`            | New data file: `validEnrollCitizen` with all fields for happy path enrollment       |
+| 2026-04-28 | `test-data/assets/lux.jpg`                   | Added test photo asset (gitignored via `*.jpg`)                                     |
+| 2026-04-28 | `src/config/routes.ts`                       | Added `enrollCitizen: '/citizen/register'` route                                    |
+| 2026-04-28 | `playwright.config.ts`                       | Updated default geolocation to Ninh Chử (`11.598, 109.017`)                        |
+| 2026-04-28 | `src/tests/global-setup.ts`                  | Updated geolocation to Ninh Chử (`11.598, 109.017`) to match playwright.config      |
+| 2026-04-28 | `package.json`                               | Added `test:enrollcitizen:stag` and `test:enrollcitizen:uat` scripts                |
+| 2026-04-28 | `README.md`                                  | Added sections 6.14–6.16 for Enroll Citizen files; 2026-04-28 changelog entries    |
+| 2026-04-21 | `package.json`                               | Renamed project to `rdc-organization-testing`                                       |
 | 2026-04-17 | `src/tests/queryCitizen.spec.ts`             | New spec: permission gate test — fails if 403 detected after login                  |
 | 2026-04-17 | `src/pages/queryCitizenPage.ts`              | New page object skeleton for Query Citizen page                                     |
 | 2026-04-17 | `src/config/routes.ts`                       | Fixed `queryCitizen` route from `/query-citizen` to `/citizen/query-citizen`        |
