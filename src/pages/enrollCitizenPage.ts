@@ -51,6 +51,10 @@ export class EnrollCitizenPage {
     readonly proceedBtnSel: Locator;
     readonly okayBtnSel:    Locator;
 
+    // Error messages
+    readonly formErrorSel:  Locator;  // .ant-form-item-explain-error — inline field validation
+    readonly messageErrSel: Locator;  // .ant-message-error — global toast errors (e.g. wrong OTP)
+
     constructor(page: Page) {
         this.page = page;
 
@@ -93,6 +97,9 @@ export class EnrollCitizenPage {
         this.cancelBtnSel  = page.getByRole('button', { name: 'Cancel' });
         this.proceedBtnSel = page.getByRole('button', { name: 'Proceed' });
         this.okayBtnSel    = page.getByRole('button', { name: 'Okay' });
+
+        this.formErrorSel  = page.locator('.ant-form-item-explain-error').first();
+        this.messageErrSel = page.locator('.ant-message-error').first();
     }
 
     async navigateToEnrollCitizen(): Promise<void> {
@@ -136,6 +143,15 @@ export class EnrollCitizenPage {
         await this.confirmBtnSel.click();
         // Wait for OTP modal to fully close before continuing
         await this.page.locator('.ant-modal-wrap').waitFor({ state: 'hidden' });
+    }
+
+    async enterWrongOtp(wrongOtp: string): Promise<void> {
+        for (let i = 0; i < wrongOtp.length; i++) {
+            await this.page
+                .getByRole('textbox', { name: `Please enter OTP character ${i + 1}` })
+                .fill(wrongOtp[i]);
+        }
+        await this.confirmBtnSel.click();
     }
 
     async verifyPhone(otpCode: string): Promise<void> {

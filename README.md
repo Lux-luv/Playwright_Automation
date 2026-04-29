@@ -439,6 +439,8 @@ Page Object for the Enroll Citizen page. Covers photo upload, personal info, OTP
 | `cancelBtnSel` | "Cancel" button in the confirmation modal |
 | `proceedBtnSel` | "Proceed" button in the second confirmation step |
 | `okayBtnSel` | "Okay" button in the final success popup |
+| `formErrorSel` | `.ant-form-item-explain-error` — inline field validation errors |
+| `messageErrSel` | `.ant-message-error` — global toast error (e.g. wrong OTP) |
 
 #### Methods
 
@@ -448,6 +450,7 @@ Page Object for the Enroll Citizen page. Covers photo upload, personal info, OTP
 | `uploadPhoto(filePath)` | Opens file chooser via button click and sets the photo file |
 | `fillPersonalInfo(firstName, lastName, gender, phone)` | Fills name, picks today's DOB, selects gender from dropdown, fills phone |
 | `fillOtp(otpCode)` | Fills each OTP digit individually then clicks Confirm; waits for modal to fully close |
+| `enterWrongOtp(wrongOtp)` | Fills OTP inputs and clicks Confirm but does NOT wait for modal close — used in negative OTP tests |
 | `verifyPhone(otpCode)` | Clicks the phone Verify button then calls `fillOtp` |
 | `fillAndVerifyEmail(email, otpCode)` | Fills email, clicks Verify, then calls `fillOtp` |
 | `fillOriginAddress(province, provinceSearch, city, commune, address)` | Selects Province (with search), City, Commune, then fills Address |
@@ -463,39 +466,60 @@ Page Object for the Enroll Citizen page. Covers photo upload, personal info, OTP
 
 Test cases for the Enroll Citizen feature. Uses the saved session from global-setup. Geolocation is overridden per spec to Ninh Chử coordinates (`11.598, 109.017`) — required for post-login app access.
 
-#### Test cases (2 active)
+> **Note:** Run with `--workers=1` (enforced in npm scripts). Multiple parallel workers overwhelm the server/machine with simultaneous navigations on this long-running spec.
+
+#### Test cases (9 active)
 
 | Group | Test Case | Expected Result |
 |-------|-----------|-----------------|
 | **Access** | Account has permission to access Enroll Citizen after login | No 403 responses detected on page load |
-| **Happy Path** | Successfully enroll a new citizen | URL stays on enroll citizen route after submission |
+| **Happy Path** | Successfully enroll a new citizen (random data each run) | URL stays on enroll citizen route after submission |
+| **Required Fields** | Submit empty form | Inline validation error visible |
+| **Required Fields** | Submit without first name | Inline validation error visible |
+| **Required Fields** | Submit without last name | Inline validation error visible |
+| **OTP** | Enter wrong OTP when verifying phone | Error toast visible, OTP modal stays open |
+| **OTP** | Enter wrong OTP when verifying email | Error toast visible, OTP modal stays open |
+| **Field Format** | Phone field with non-numeric characters | Inline validation error visible after blur |
+| **Field Format** | Email field with invalid format | Inline validation error visible after blur |
 
-> **Note:** The happy path uses `test.slow()` (3× default timeout) to accommodate OTP modals, file uploads, and the multi-step submission flow.
+> **Note:** Happy path uses `test.slow()` (3× default timeout). Format validation tests use `.blur()` instead of clicking Verify — the Verify button is hidden when the field value is invalid.
 
 ---
 
 ### 6.16 `test-data/enrollCitizen.data.ts`
 
-Test input data for the enroll citizen happy path. All file paths are relative to the project root.
+Exports a generator function and invalid data constants for enroll citizen tests.
 
-| Field | Value | Description |
-|-------|-------|-------------|
-| `photoPath` | `test-data/assets/lux.jpg` | ID photo for upload |
-| `firstName` | `My` | Citizen first name |
-| `lastName` | `Ngoc` | Citizen last name |
-| `gender` | `FEMALE` | Gender selection |
-| `phone` | `35235235` | Phone number (OTP sent here) |
-| `email` | `myngoc@yopmail.com` | Email address (OTP sent here) |
-| `originProvince` | `Kinshasa` | Origin province display text |
-| `originProvinceSearch` | `kin` | Search keyword for province dropdown |
-| `originCity` | `KINSHASA` | Origin city |
-| `originCommune` | `BANDALUNGWA` | Origin commune |
-| `originAddress` | `AH1` | Origin street address |
-| `currentProvince` | `Bas-Uele` | Current province |
-| `currentCity` | `AKETI` | Current city |
-| `currentCommune` | `AKETI` | Current commune (first option, keyboard-selected) |
-| `docType` | `Passport` | Supporting document type |
-| `docPath` | `test-data/assets/lux.jpg` | Supporting document file |
+#### `generateEnrollCitizenData()`
+
+Returns a fresh object each call with randomised `firstName`, `lastName`, `phone`, `email`, and `originAddress` — prevents duplicate-registration errors across runs. Fixed fields (province, city, commune, doc type) stay static since they must match values available in the dropdown.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `photoPath` | static | `test-data/assets/lux.jpg` |
+| `firstName` | random | `Test` + timestamp-based uid |
+| `lastName` | random | `Citizen` + timestamp-based uid |
+| `gender` | static | `FEMALE` |
+| `phone` | random | 8-digit numeric string |
+| `email` | random | `user{uid}@yopmail.com` |
+| `originProvince` | static | `Kinshasa` |
+| `originProvinceSearch` | static | `kin` |
+| `originCity` | static | `KINSHASA` |
+| `originCommune` | static | `BANDALUNGWA` |
+| `originAddress` | random | 1–999 numeric string |
+| `currentProvince` | static | `Bas-Uele` |
+| `currentCity` | static | `AKETI` |
+| `currentCommune` | static | `AKETI` |
+| `docType` | static | `Passport` |
+| `docPath` | static | `test-data/assets/lux.jpg` |
+
+#### `invalidEnrollData`
+
+| Field | Value | Used in |
+|-------|-------|---------|
+| `phone.invalidFormat` | `abcde@@` | Invalid phone format test |
+| `email.invalidFormat` | `notanemail` | Invalid email format test |
+| `wrongOtp` | `999999` | Wrong OTP tests (phone & email) |
 
 > **Note:** `lux.jpg` is listed in `.gitignore` (`*.jpg`) and will not be committed. Place it in `test-data/assets/` before running the enroll tests.
 
@@ -595,6 +619,11 @@ When a bug is fixed: remove `test.fail()` and the `[BUG]` prefix — the test be
 
 | Date       | File(s) Changed                              | Description                                                                         |
 |------------|----------------------------------------------|-------------------------------------------------------------------------------------|
+| 2026-04-29 | `src/tests/enrollCitizen.spec.ts`            | Added 7 negative test cases (required fields, OTP, field format); 9/9 passing       |
+| 2026-04-29 | `src/pages/enrollCitizenPage.ts`             | Added `formErrorSel`, `messageErrSel`, `enterWrongOtp()` for negative tests         |
+| 2026-04-29 | `test-data/enrollCitizen.data.ts`            | Replaced static data with `generateEnrollCitizenData()` (random per run); added `invalidEnrollData` |
+| 2026-04-29 | `package.json`                               | Added `--workers=1` to enrollcitizen scripts; added `@playwright/test` devDep to fix module conflict |
+| 2026-04-29 | `README.md`                                  | Updated sections 6.14–6.16 and changelog for new test cases and data generator     |
 | 2026-04-28 | `src/pages/enrollCitizenPage.ts`             | New page object: full Enroll Citizen flow (photo, personal info, OTP, addresses, supporting doc, submit) |
 | 2026-04-28 | `src/tests/enrollCitizen.spec.ts`            | New spec: access gate + happy path (2/2 passing); `test.slow()` + geolocation override |
 | 2026-04-28 | `test-data/enrollCitizen.data.ts`            | New data file: `validEnrollCitizen` with all fields for happy path enrollment       |

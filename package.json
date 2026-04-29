@@ -18,8 +18,8 @@
     "test:forgotpw:uat": "rm -rf playwright-report test-results playwright/.auth/user-uat.json && ENV=uat REPORT_NAME=forgotpw REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/forgotPassword.spec.ts --project=chromium --grep-invert '@stag'; rm -rf test-results && npm run report",
     "test:querycitizen:stag": "rm -rf playwright-report test-results playwright/.auth/user-stag.json && ENV=stag REPORT_NAME=querycitizen REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/queryCitizen.spec.ts --project=chromium --grep-invert '@uat'; rm -rf test-results && npm run report",
     "test:querycitizen:uat": "rm -rf playwright-report test-results playwright/.auth/user-uat.json && ENV=uat REPORT_NAME=querycitizen REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/queryCitizen.spec.ts --project=chromium --grep-invert '@stag'; rm -rf test-results && npm run report",
-    "test:enrollcitizen:stag": "rm -rf playwright-report test-results playwright/.auth/user-stag.json && ENV=stag REPORT_NAME=enrollcitizen REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/enrollCitizen.spec.ts --project=chromium --grep-invert '@uat'; rm -rf test-results && npm run report",
-    "test:enrollcitizen:uat": "rm -rf playwright-report test-results playwright/.auth/user-uat.json && ENV=uat REPORT_NAME=enrollcitizen REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/enrollCitizen.spec.ts --project=chromium --grep-invert '@stag'; rm -rf test-results && npm run report",
+    "test:enrollcitizen:stag": "rm -rf playwright-report test-results playwright/.auth/user-stag.json && ENV=stag REPORT_NAME=enrollcitizen REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/enrollCitizen.spec.ts --project=chromium --grep-invert '@uat' --workers=1; rm -rf test-results && npm run report",
+    "test:enrollcitizen:uat": "rm -rf playwright-report test-results playwright/.auth/user-uat.json && ENV=uat REPORT_NAME=enrollcitizen REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/enrollCitizen.spec.ts --project=chromium --grep-invert '@stag' --workers=1; rm -rf test-results && npm run report",
     "report": "lsof -ti :9323 | xargs kill -9 2>/dev/null; npx playwright show-report $(ls -dt playwright-report/*/ | head -1)"
   },
   "dependencies": {
@@ -29,6 +29,7 @@
     "undici-types": "^7.16.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.56.1",
     "@types/node": "^25.6.0"
   }
 }
