@@ -324,6 +324,24 @@ Runs **once before the entire test suite**. Logs in and saves the authenticated 
 
 If the auth file already exists the setup is skipped (session reuse). Delete the file to force a fresh login.
 
+#### Backend error reporting
+
+When login fails, the error thrown includes a diagnostic summary visible directly in the HTML report:
+
+```
+Page URL: https://drc-admin.stag.tribox.me/login-operator
+API errors:
+  [503] POST https://drc-admin.stag.tribox.me/api/auth/login
+Console errors:
+  Cannot read properties of undefined (reading 'token')
+Original error: page.waitForURL: Timeout 30000ms exceeded.
+```
+
+Captured automatically:
+- **API errors** — all responses with HTTP status ≥ 400 and failed requests (`net::ERR_CONNECTION_REFUSED`, etc.)
+- **Console errors** — browser-side JS errors logged during the login flow
+- **Page URL** — the URL at the moment of failure (useful to confirm if the page was stuck on login or redirected elsewhere)
+
 #### Anti-detection measures
 
 ```ts

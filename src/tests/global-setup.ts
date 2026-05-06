@@ -43,19 +43,43 @@ async function globalSetup() {
     const loginPage = new LoginPage(page);
     const otpPage = new OtpPage(page);
 
-    console.log(`Logging in to [${env}] to save auth session...`);
-    await loginPage.goLoginPage();
-    await loginPage.submitCredentials(
-        process.env.ORG_CODE!,
-        process.env.EMAIL!,
-        process.env.PASSWORD!
-    );
-    await otpPage.waitForOtpPage();
-    await otpPage.inputOTP(process.env.OTP_CODE!);
-    await otpPage.submitOTP();
+    // Capture network and console errors to surface backend issues on failure
+    const apiErrors: string[] = [];
+    const consoleErrors: string[] = [];
 
-    // Wait until navigated away from the login page
-    await page.waitForURL(url => !url.toString().includes('login-operator'), { timeout: 30000 });
+    page.on('response', res => {
+        if (res.status() >= 400) {
+            apiErrors.push(`[${res.status()}] ${res.request().method()} ${res.url()}`);
+        }
+    });
+    page.on('requestfailed', req => {
+        apiErrors.push(`[FAILED] ${req.method()} ${req.url()} — ${req.failure()?.errorText}`);
+    });
+    page.on('console', msg => {
+        if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    console.log(`Logging in to [${env}] to save auth session...`);
+    try {
+        await loginPage.goLoginPage();
+        await loginPage.submitCredentials(
+            process.env.ORG_CODE!,
+            process.env.EMAIL!,
+            process.env.PASSWORD!
+        );
+        await otpPage.waitForOtpPage();
+        await otpPage.inputOTP(process.env.OTP_CODE!);
+        await otpPage.submitOTP();
+
+        // Wait until navigated away from the login page
+        await page.waitForURL(url => !url.toString().includes('login-operator'), { timeout: 30000 });
+    } catch (err) {
+        const lines: string[] = [`Page URL: ${page.url()}`];
+        if (apiErrors.length > 0)     lines.push('API errors:\n' + apiErrors.map(e => `  ${e}`).join('\n'));
+        if (consoleErrors.length > 0) lines.push('Console errors:\n' + consoleErrors.map(e => `  ${e}`).join('\n'));
+        lines.push(`Original error: ${(err as Error).message}`);
+        throw new Error(lines.join('\n'));
+    }
     console.log('Login successful! Saving session...');
 
     await context.storageState({ path: AUTH_FILE });
