@@ -13,7 +13,7 @@ const AUTH_FILE = path.join(__dirname, `../../playwright/.auth/user-${env}.json`
 const geoFile = path.join(__dirname, '../../.geo.json');
 const geo: { lat: number; lon: number } = fs.existsSync(geoFile)
     ? JSON.parse(fs.readFileSync(geoFile, 'utf8'))
-    : { lat: 10.773, lon: 106.698 };
+    : { lat: 10.77, lon: 106.70 };
 
 async function globalSetup() {
     if (fs.existsSync(AUTH_FILE)) {
@@ -79,6 +79,10 @@ async function globalSetup() {
         // Wait until navigated away from the login page
         await page.waitForURL(url => !url.toString().includes('login-operator'), { timeout: 30000 });
     } catch (err) {
+        const screenshotPath = path.join(__dirname, '../../login-failure.png');
+        await page.screenshot({ path: screenshotPath, fullPage: true });
+        console.error(`[login-failure] Screenshot saved → ${screenshotPath}`);
+
         const lines: string[] = [`Page URL: ${page.url()}`];
         if (apiErrors.length > 0)     lines.push('API errors:\n' + apiErrors.map(e => `  ${e}`).join('\n'));
         if (consoleErrors.length > 0) lines.push('Console errors:\n' + consoleErrors.map(e => `  ${e}`).join('\n'));

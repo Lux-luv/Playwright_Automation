@@ -6,7 +6,7 @@ import * as path from 'path';
 const geoFile = path.join(__dirname, '.geo.json');
 const geo: { lat: number; lon: number } = fs.existsSync(geoFile)
     ? JSON.parse(fs.readFileSync(geoFile, 'utf8'))
-    : { lat: 10.773, lon: 106.698 };
+    : { lat: 10.77, lon: 106.70 };
 
 const env = process.env.ENV ?? 'stag';
 dotenv.config({ path: `.env.${env}` });

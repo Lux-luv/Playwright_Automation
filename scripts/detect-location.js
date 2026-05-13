@@ -4,11 +4,28 @@ const fs    = require('fs');
 const path  = require('path');
 
 const GEO_FILE = path.join(__dirname, '..', '.geo.json');
-const FALLBACK = { lat: 10.773, lon: 106.698 };
+
+// Exact station coordinates — must match the system's configured station location
+const STATION_COORDS = {
+    'Ho Chi Minh City': { lat: 10.77,  lon: 106.70  }, // Bến Thành
+    'Phan Rang':        { lat: 11.598, lon: 109.017 }, // Ninh Chử
+    'Ninh Thuan':       { lat: 11.598, lon: 109.017 }, // Ninh Chử
+    'Ninh Thuận':       { lat: 11.598, lon: 109.017 }, // Ninh Chử
+};
+
+const DEFAULT = { lat: 10.77, lon: 106.70 }; // Bến Thành
 
 function writeGeo(geo, label) {
     fs.writeFileSync(GEO_FILE, JSON.stringify(geo));
     console.log(`[location] ${label} → lat: ${geo.lat}, lon: ${geo.lon}`);
+}
+
+function resolveCoords(city, country) {
+    for (const [key, coords] of Object.entries(STATION_COORDS)) {
+        if (city && city.includes(key)) return { coords, label: `${city}, ${country} → station ${key}` };
+    }
+    console.warn(`[location] No station mapping for "${city}" — using default (Bến Thành)`);
+    return { coords: DEFAULT, label: `${city}, ${country} → fallback Bến Thành` };
 }
 
 function fetchJson(url, cb) {
@@ -25,23 +42,17 @@ function fetchJson(url, cb) {
     req.on('timeout', () => { req.destroy(); cb(new Error('timeout')); });
 }
 
-// Try ipwho.is first, fallback to ip-api.com
 fetchJson('https://ipwho.is/', (err, data) => {
-    if (!err && data && data.latitude && data.longitude) {
-        return writeGeo(
-            { lat: data.latitude, lon: data.longitude },
-            `${data.city}, ${data.country}`
-        );
+    if (!err && data && data.city) {
+        const { coords, label } = resolveCoords(data.city, data.country);
+        return writeGeo(coords, label);
     }
 
-    // Fallback: ip-api.com (HTTP only on free tier)
     fetchJson('http://ip-api.com/json/', (err2, data2) => {
-        if (!err2 && data2 && data2.lat && data2.lon) {
-            return writeGeo(
-                { lat: data2.lat, lon: data2.lon },
-                `${data2.city}, ${data2.country}`
-            );
+        if (!err2 && data2 && data2.city) {
+            const { coords, label } = resolveCoords(data2.city, data2.country);
+            return writeGeo(coords, label);
         }
-        writeGeo(FALLBACK, 'fallback (all providers failed)');
+        writeGeo(DEFAULT, 'fallback (all providers failed) → Bến Thành');
     });
 });
