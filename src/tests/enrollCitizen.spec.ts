@@ -5,10 +5,6 @@ import { ROUTES } from '../config/routes';
 import { generateEnrollCitizenData, invalidEnrollData } from '../../test-data/enrollCitizen.data';
 
 test.describe('Enroll Citizen @stag', () => {
-    test.use({
-        geolocation: { latitude: 11.598, longitude: 109.017 },
-    });
-
     let enrollPage: EnrollCitizenPage;
 
     // ─── Access ───────────────────────────────────────────────────────────────

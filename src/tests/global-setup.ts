@@ -10,6 +10,11 @@ dotenv.config({ path: `.env.${env}` });
 
 const AUTH_FILE = path.join(__dirname, `../../playwright/.auth/user-${env}.json`);
 
+const geoFile = path.join(__dirname, '../../.geo.json');
+const geo: { lat: number; lon: number } = fs.existsSync(geoFile)
+    ? JSON.parse(fs.readFileSync(geoFile, 'utf8'))
+    : { lat: 10.773, lon: 106.698 };
+
 async function globalSetup() {
     if (fs.existsSync(AUTH_FILE)) {
         console.log(`Auth session already exists for [${env}], skipping login...`);
@@ -26,7 +31,7 @@ async function globalSetup() {
     const context = await browser.newContext({
         userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
         permissions: ['geolocation'],
-        geolocation: { latitude: 11.598, longitude: 109.017 },
+        geolocation: { latitude: geo.lat, longitude: geo.lon },
     });
 
     await context.addInitScript(() => {

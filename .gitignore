@@ -14,6 +14,9 @@ node_modules/
 # Bug evidence screenshots (auto-captured by [BUG] tests — artifacts, not source)
 /bug-evidence/
 
+# Auto-detected geolocation (regenerated on each run)
+.geo.json
+
 # Loose debug screenshots
 *.png
 *.jpg

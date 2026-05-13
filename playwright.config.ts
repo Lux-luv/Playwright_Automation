@@ -1,5 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 import * as dotenv from 'dotenv';
+import * as fs from 'fs';
+import * as path from 'path';
+
+const geoFile = path.join(__dirname, '.geo.json');
+const geo: { lat: number; lon: number } = fs.existsSync(geoFile)
+    ? JSON.parse(fs.readFileSync(geoFile, 'utf8'))
+    : { lat: 10.773, lon: 106.698 };
 
 const env = process.env.ENV ?? 'stag';
 dotenv.config({ path: `.env.${env}` });
@@ -31,7 +38,7 @@ export default defineConfig({
     screenshot: 'on',
     video: 'on',
     permissions: ['geolocation'],
-    geolocation: { latitude: 11.598, longitude: 109.017 },
+    geolocation: { latitude: geo.lat, longitude: geo.lon },
     extraHTTPHeaders: {
       ...(process.env.RECAPTCHA_TOKEN && { 'recaptcha-token': process.env.RECAPTCHA_TOKEN }),
     },
