@@ -33,9 +33,9 @@ export class EnrollCitizenPage {
     readonly provinceSearchSel:     Locator;
     readonly originCitySel:         Locator;
     readonly originCommuneSel:      Locator;
-    readonly originAddressInputSel: Locator;
 
     // Current address
+    readonly currentAddressInputSel: Locator;
     readonly currentProvinceSel: Locator;
     readonly currentCitySel:     Locator;
     readonly currentCommuneSel:  Locator;
@@ -45,8 +45,8 @@ export class EnrollCitizenPage {
     readonly uploadDocBtnSel:        Locator;
 
     // Main form submit + confirmation modal + final step
-    readonly submitBtnSel:  Locator;
-    readonly enrollBtnSel:  Locator;
+    readonly nextBtnSel:   Locator;
+    readonly submitBtnSel: Locator;
     readonly cancelBtnSel:  Locator;
     readonly proceedBtnSel: Locator;
     readonly okayBtnSel:    Locator;
@@ -83,8 +83,8 @@ export class EnrollCitizenPage {
         this.provinceSearchSel     = page.getByRole('textbox', { name: 'Search province...' });
         this.originCitySel         = page.locator('#create-user_cityId');
         this.originCommuneSel      = page.locator('#create-user_communeId');
-        this.originAddressInputSel = page.getByRole('textbox', { name: '* Address' });
-
+        
+        this.currentAddressInputSel = page.getByRole('textbox', { name: '* Address' });
         this.currentProvinceSel = page.locator('#create-user_currentProvinceId');
         this.currentCitySel     = page.locator('#create-user_currentCityId');
         this.currentCommuneSel  = page.locator('#create-user_currentCommuneId');
@@ -92,8 +92,8 @@ export class EnrollCitizenPage {
         this.addSupportingDocBtnSel = page.getByRole('button', { name: 'upload Upload Supporting' });
         this.uploadDocBtnSel        = page.getByRole('button', { name: 'upload Upload', exact: true });
 
-        this.submitBtnSel  = page.getByRole('button', { name: 'Submit' });
-        this.enrollBtnSel  = page.getByRole('button', { name: 'Enroll' });
+        this.nextBtnSel   = page.getByRole('button', { name: 'Next' });
+        this.submitBtnSel = page.getByRole('button', { name: 'Submit' });
         this.cancelBtnSel  = page.getByRole('button', { name: 'Cancel' });
         this.proceedBtnSel = page.getByRole('button', { name: 'Proceed' });
         this.okayBtnSel    = page.getByRole('button', { name: 'Okay' });
@@ -135,6 +135,8 @@ export class EnrollCitizenPage {
     }
 
     async fillOtp(otpCode: string): Promise<void> {
+        const firstInput = this.page.getByRole('textbox', { name: 'Please enter OTP character 1' });
+        await firstInput.waitFor({ state: 'visible' });
         for (let i = 0; i < otpCode.length; i++) {
             await this.page
                 .getByRole('textbox', { name: `Please enter OTP character ${i + 1}` })
@@ -146,6 +148,8 @@ export class EnrollCitizenPage {
     }
 
     async enterWrongOtp(wrongOtp: string): Promise<void> {
+        const firstInput = this.page.getByRole('textbox', { name: 'Please enter OTP character 1' });
+        await firstInput.waitFor({ state: 'visible' });
         for (let i = 0; i < wrongOtp.length; i++) {
             await this.page
                 .getByRole('textbox', { name: `Please enter OTP character ${i + 1}` })
@@ -170,7 +174,6 @@ export class EnrollCitizenPage {
         provinceSearch: string,
         city: string,
         commune: string,
-        address: string,
     ): Promise<void> {
         await this.originProvinceSel.click();
         await this.provinceSearchSel.fill(provinceSearch);
@@ -179,15 +182,21 @@ export class EnrollCitizenPage {
         await this.page.getByText(city, { exact: true }).click();
         await this.originCommuneSel.click();
         await this.page.getByText(commune).click();
-        await this.originAddressInputSel.fill(address);
     }
 
-    async fillCurrentAddress(province: string, city: string): Promise<void> {
-        await this.page.locator('div').filter({ hasText: /^City$/ }).nth(5).click();
+    async fillCurrentAddress(
+        address: string,
+        province: string,
+        provinceSearch: string,
+        city: string,
+    ): Promise<void> {
+        await this.currentAddressInputSel.fill(address);
         await this.currentProvinceSel.click();
-        await this.page.getByText(province).click();
+        await this.currentProvinceSel.pressSequentially(provinceSearch, { delay: 100 });
+        await this.page.locator('.ant-select-dropdown:visible .ant-select-item-option-content', { hasText: new RegExp(`^${province}$`) }).first().click();
         await this.currentCitySel.click();
-        await this.page.getByText(city).click();
+        await this.page.locator('.ant-select-dropdown:visible .ant-select-item-option-content', { hasText: new RegExp(`^${city}$`) }).first().click();
+        await this.currentCommuneSel.scrollIntoViewIfNeeded();
         await this.currentCommuneSel.click();
         await this.page.keyboard.press('ArrowDown');
         await this.page.keyboard.press('Enter');
@@ -195,21 +204,30 @@ export class EnrollCitizenPage {
 
     async addSupportingDocument(docType: string, filePath: string): Promise<void> {
         await this.addSupportingDocBtnSel.click();
-        // rc_select ID is auto-generated by Ant Design — may need updating if page structure changes
-        await this.page.locator('#rc_select_21').click();
-        await this.page.getByText(docType).nth(2).click();
+        await this.page.locator('.ant-modal-content .ant-select-selector').click();
+        await this.page.locator('.ant-select-dropdown:visible .ant-select-item-option-content', { hasText: new RegExp(`^${docType}$`) }).click();
         const [fileChooser] = await Promise.all([
             this.page.waitForEvent('filechooser'),
             this.uploadDocBtnSel.click(),
         ]);
         await fileChooser.setFiles(filePath);
         await this.confirmBtnSel.click();
+        await this.page.locator('.ant-modal-wrap').last().waitFor({ state: 'hidden' });
     }
 
     async submit(): Promise<void> {
+        // Step 1 → Step 2 (Review Submission)
+        await this.page.evaluate('window.scrollTo(0, 0)');
+        await this.page.waitForSelector('button:has-text("Submit"):not([disabled]):not(.ant-btn-disabled)', { timeout: 30000 });
         await this.submitBtnSel.click();
-        await this.enrollBtnSel.click();
+
+        // Step 2 → Step 3
+        await this.page.waitForSelector('text=Review Submission', { timeout: 30000 });
+        await this.submitBtnSel.click();
+
+        // Step 3: Proceed → Submit
         await this.proceedBtnSel.click();
-        await this.okayBtnSel.click();
+        await this.page.waitForSelector('button:has-text("Submit"):not([disabled]):not(.ant-btn-disabled)', { timeout: 30000 });
+        await this.submitBtnSel.click();
     }
 }

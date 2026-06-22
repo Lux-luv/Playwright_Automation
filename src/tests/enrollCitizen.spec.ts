@@ -46,9 +46,13 @@ test.describe('Enroll Citizen @stag', () => {
                 data.originProvinceSearch,
                 data.originCity,
                 data.originCommune,
-                data.originAddress,
             );
-            await enrollPage.fillCurrentAddress(data.currentProvince, data.currentCity);
+            await enrollPage.fillCurrentAddress(
+                data.currentAddress,
+                data.currentProvince,
+                data.currentProvinceSearch,
+                data.currentCity,
+            );
             await enrollPage.addSupportingDocument(data.docType, data.docPath);
             await enrollPage.submit();
 
