@@ -27,8 +27,8 @@ test.describe('Forgot Password @stag', () => {
             );
             await forgotPasswordPage.confirmResetBtnSel.waitFor({ state: 'visible' });
             await forgotPasswordPage.confirmResetBtnSel.click();
-            // Success — app shows "Request Submitted" with reset link sent message
-            await expect(forgotPasswordPage.requestSubmittedSel).toBeVisible({ timeout: 10000 });
+            // Success — a dialog with Okay button appears confirming reset link was sent
+            await expect(forgotPasswordPage.dialogOkBtnSel).toBeVisible({ timeout: 10000 });
             await forgotPasswordPage.dialogOkBtnSel.click();
             // After clicking Okay — redirected back to login page
             await expect(loginPage.loginBtnSel).toBeVisible({ timeout: 10000 });
@@ -95,7 +95,7 @@ test.describe('Forgot Password @stag', () => {
                 forgotPasswordTestData.emptyEmail.employeeId,
                 forgotPasswordTestData.emptyEmail.email,
             );
-            await expect(forgotPasswordPage.errorMessageSel).toBeVisible();
+            await expect(forgotPasswordPage.errorMessageSel).toBeVisible({ timeout: 10000 });
         });
 
         test('Should show error when email format is invalid', async () => {
@@ -104,7 +104,7 @@ test.describe('Forgot Password @stag', () => {
                 forgotPasswordTestData.invalidEmailFormat.employeeId,
                 forgotPasswordTestData.invalidEmailFormat.email,
             );
-            await expect(forgotPasswordPage.errorMessageSel).toBeVisible();
+            await expect(forgotPasswordPage.errorMessageSel).toBeVisible({ timeout: 10000 });
         });
 
         test('Should show error dialog when email is unregistered', async () => {

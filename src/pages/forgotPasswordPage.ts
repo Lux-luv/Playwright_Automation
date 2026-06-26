@@ -33,6 +33,6 @@ export class ForgotPasswordPage {
         await this.employeeIdInputSel.fill(employeeId);
         await this.emailInputSel.fill(email);
         await this.submitBtnSel.waitFor({ state: 'visible' });
-        await this.submitBtnSel.click();
+        await this.submitBtnSel.click({ force: true });
     }
 }

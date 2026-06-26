@@ -325,7 +325,7 @@ Page Object for the Forgot Password page.
 | `emailInputSel`        | Registered email input                                    |
 | `submitBtnSel`         | Submit button                                             |
 | `confirmResetBtnSel`   | Confirm Reset button (appears in confirmation dialog)     |
-| `dialogOkBtnSel`       | Okay button inside the success dialog                     |
+| `dialogOkBtnSel`       | Okay button inside the success/error dialog               |
 | `dialogSel`            | Error dialog (server-side validation failures)            |
 | `errorMessageSel`      | Inline field validation error (`.ant-form-item-explain-error`) |
 | `requestSubmittedSel`  | "Request Submitted" success message                       |
@@ -335,7 +335,7 @@ Page Object for the Forgot Password page.
 
 | Method | Description |
 |--------|-------------|
-| `submitForgotPassword(orgCode, employeeId, email)` | Fills all three fields and clicks Submit |
+| `submitForgotPassword(orgCode, employeeId, email)` | Fills all three fields and clicks Submit with `{ force: true }` — bypasses disabled state when required fields are empty |
 
 ---
 
@@ -408,11 +408,13 @@ All test cases for the forgot password flow, grouped by category.
 
 Uses `test.use({ storageState: { cookies: [], origins: [] } })` to clear the saved session so every test goes through the real form.
 
+> **Note:** These tests write an empty auth file before running so `global-setup` skips login entirely — no pre-login needed. Runs with `--workers=2`.
+
 #### Test cases (9 active)
 
 | Group | Test Case | Expected Result |
 |-------|-----------|-----------------|
-| **Happy Path** | Valid org code, employee ID and email | "Request Submitted" visible → Okay → login page |
+| **Happy Path** | Valid org code, employee ID and email | Okay dialog visible → login page |
 | **Org Code Validation** | Invalid org code | Error dialog visible |
 | **Org Code Validation** | Empty org code | Form blocked — Confirm Reset not shown |
 | **Employee ID Validation** | Invalid employee ID | Error dialog visible |
@@ -471,17 +473,17 @@ Page Object for the Enroll Citizen page. Covers photo upload, personal info, OTP
 | `provinceSearchSel` | Search textbox inside the Province dropdown |
 | `originCitySel` | Origin City combobox (`#create-user_cityId`) |
 | `originCommuneSel` | Origin Commune combobox (`#create-user_communeId`) |
-| `originAddressInputSel` | Origin Address text input |
+| `currentAddressInputSel` | Current Address text input |
 | `currentProvinceSel` | Current Province combobox (`#create-user_currentProvinceId`) |
 | `currentCitySel` | Current City combobox (`#create-user_currentCityId`) |
 | `currentCommuneSel` | Current Commune combobox (`#create-user_currentCommuneId`) |
 | `addSupportingDocBtnSel` | "Upload Supporting Documents" button |
 | `uploadDocBtnSel` | "Upload" button inside the supporting document dialog |
-| `submitBtnSel` | Main form Submit button |
-| `enrollBtnSel` | "Enroll" button in the confirmation modal |
-| `cancelBtnSel` | "Cancel" button in the confirmation modal |
-| `proceedBtnSel` | "Proceed" button in the second confirmation step |
-| `okayBtnSel` | "Okay" button in the final success popup |
+| `nextBtnSel` | "Next" button — used in validation tests to trigger form errors |
+| `submitBtnSel` | Main form Submit button (top-right header, always visible) |
+| `cancelBtnSel` | "Cancel" button |
+| `proceedBtnSel` | "Proceed" button in the step 3 confirmation |
+| `okayBtnSel` | "Okay" button |
 | `formErrorSel` | `.ant-form-item-explain-error` — inline field validation errors |
 | `messageErrSel` | `.ant-message-error` — global toast error (e.g. wrong OTP) |
 
@@ -496,12 +498,14 @@ Page Object for the Enroll Citizen page. Covers photo upload, personal info, OTP
 | `enterWrongOtp(wrongOtp)` | Fills OTP inputs and clicks Confirm but does NOT wait for modal close — used in negative OTP tests |
 | `verifyPhone(otpCode)` | Clicks the phone Verify button then calls `fillOtp` |
 | `fillAndVerifyEmail(email, otpCode)` | Fills email, clicks Verify, then calls `fillOtp` |
-| `fillOriginAddress(province, provinceSearch, city, commune, address)` | Selects Province (with search), City, Commune, then fills Address |
-| `fillCurrentAddress(province, city)` | Selects Current Province and City; picks Commune via keyboard `ArrowDown` + `Enter` |
-| `addSupportingDocument(docType, filePath)` | Opens dialog, selects doc type via `#rc_select_21`, uploads file, clicks Confirm |
-| `submit()` | Clicks Submit → Enroll → Proceed → Okay to complete the full enrollment flow |
+| `fillOriginAddress(province, provinceSearch, city, commune)` | Selects Province (with search), City, Commune |
+| `fillCurrentAddress(address, province, provinceSearch, city)` | Fills address text, selects Province (type-to-search), City; picks Commune via keyboard `ArrowDown` + `Enter` |
+| `addSupportingDocument(docType, filePath)` | Opens modal, selects doc type, uploads file, clicks Confirm to close preview, waits for modal to close |
+| `submit()` | 4-step wizard: scroll to top → Submit (step 1→2) → wait for "Review Submission" → Submit (step 2→3) → Proceed → Submit (step 3→4 success) |
 
 > **Note:** The Commune virtual-scroll dropdown for Current Address is navigated with keyboard (`ArrowDown` + `Enter`) because the first visible option can become detached during Ant Design virtual scroll rendering.
+
+> **Supporting document modal:** The modal has only Document Type + Upload + Confirm. There is no Submit button inside the modal — Confirm closes the file preview popup, then the modal closes automatically.
 
 ---
 
@@ -517,9 +521,9 @@ Test cases for the Enroll Citizen feature. Uses the saved session from global-se
 |-------|-----------|-----------------|
 | **Access** | Account has permission to access Enroll Citizen after login | No 403 responses detected on page load |
 | **Happy Path** | Successfully enroll a new citizen (random data each run) | URL stays on enroll citizen route after submission |
-| **Required Fields** | Submit empty form | Inline validation error visible |
-| **Required Fields** | Submit without first name | Inline validation error visible |
-| **Required Fields** | Submit without last name | Inline validation error visible |
+| **Required Fields** | Submit empty form | Inline validation error visible (uses `submitBtnSel`) |
+| **Required Fields** | Submit without first name | Inline validation error visible (uses `submitBtnSel`) |
+| **Required Fields** | Submit without last name | Inline validation error visible (uses `submitBtnSel`) |
 | **OTP** | Enter wrong OTP when verifying phone | Error toast visible, OTP modal stays open |
 | **OTP** | Enter wrong OTP when verifying email | Error toast visible, OTP modal stays open |
 | **Field Format** | Phone field with non-numeric characters | Inline validation error visible after blur |
@@ -549,10 +553,10 @@ Returns a fresh object each call with randomised `firstName`, `lastName`, `phone
 | `originProvinceSearch` | static | `kin` |
 | `originCity` | static | `KINSHASA` |
 | `originCommune` | static | `BANDALUNGWA` |
-| `originAddress` | random | 1–999 numeric string |
+| `currentAddress` | random | 1–999 numeric string |
 | `currentProvince` | static | `Bas-Uele` |
+| `currentProvinceSearch` | static | `bas` |
 | `currentCity` | static | `AKETI` |
-| `currentCommune` | static | `AKETI` |
 | `docType` | static | `Passport` |
 | `docPath` | static | `test-data/assets/lux.jpg` |
 

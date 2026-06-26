@@ -5,6 +5,9 @@ import { ROUTES } from '../config/routes';
 import { generateEnrollCitizenData, invalidEnrollData } from '../../test-data/enrollCitizen.data';
 
 test.describe('Enroll Citizen @stag', () => {
+    // Serial: tests share the same server session; parallel OTP flows from the same
+    // session cookie interfere with each other on the backend.
+    test.describe.configure({ mode: 'serial' });
     let enrollPage: EnrollCitizenPage;
 
     // ─── Access ───────────────────────────────────────────────────────────────
