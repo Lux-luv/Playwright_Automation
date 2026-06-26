@@ -27,6 +27,7 @@
     "test:enrollcitizen:bulk:uat": "npm run detect-location && rm -rf playwright-report test-results playwright/.auth/user-uat.json && ENV=uat REPORT_NAME=enrollcitizen-bulk REPORT_TS=$(date '+%Y-%m-%d_%H-%M-%S') npx playwright test src/tests/enrollCitizenBulk.spec.ts --project=chromium --grep-invert '@stag' --workers=1; rm -rf test-results && npm run report",
     "create:bulk:accounts": "ENV=stag node scripts/create-bulk-accounts.js",
     "activate:bulk:accounts": "ENV=stag node scripts/activate-bulk-accounts.js",
+    "create:bulk:citizens": "npm run detect-location && rm -rf playwright/.auth/user-stag.json && ENV=stag npx playwright test src/tests/access.spec.ts --project=chromium --workers=1 && ENV=stag node scripts/create-bulk-citizens.js",
     "report": "lsof -ti :9323 | xargs kill -9 2>/dev/null; npx playwright show-report $(ls -dt playwright-report/*/ | head -1)"
   },
   "dependencies": {
