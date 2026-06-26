@@ -4,7 +4,7 @@ export const ROUTES = {
   enrollCitizen:  '/citizen/register',
   enrollViaCeni:  '/citizen/register-via-ceni',
   staffList:      '/staff/list',
-  staffEnroll:    '/staff/enroll-staff',
+  roleList:       '/role/list',
 } as const;
 
 export const dynamicRoutes = {
